@@ -738,14 +738,15 @@ async function photoData(p,aw,ah){const img=await getImg(p.id);if(!img)return nu
 $('#btnXls').onclick=async()=>{busy(true);toast('엑셀 만드는 중…',60000);
   try{await loadJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
   const G=geo(),N=pageCount(G),L=G.L,xp=XP[S.paper]||XP.A4,PW=((L?xp[2]:xp[1])-.8)*96-6,PH=((L?xp[1]:xp[2])-.8)*96-14,gap=10,f=S.fields.filter(x=>x.on),n=f.length,r=S.rows,c=S.cols,right=S.desc==='right'&&n;
-  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('사진대지',{views:[{showGridLines:false}],pageSetup:{paperSize:xp[0],orientation:L?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.4,bottom:.4,header:0,footer:0}}});
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('사진대지',{views:[{showGridLines:false}],pageSetup:{paperSize:xp[0],orientation:L?'landscape':'portrait',fitToPage:false,scale:100,horizontalCentered:true,margins:{left:.4,right:.4,top:.4,bottom:.4,header:0,footer:0}}});
   const cols=[],sc=[],sw=(PW-(c-1)*gap)/c;
   for(let j=0;j<c;j++){if(j)cols.push(gap);const b=cols.length+1;
     if(right){const pw=sw*.6;if(S.showLabel){const lw=Math.min(56,(sw-pw)*.38);cols.push(pw,lw,sw-pw-lw);sc[j]={p0:b,p1:b,l:b+1,v:b+2}}else{cols.push(pw,sw-pw);sc[j]={p0:b,p1:b,v:b+1}}}
     else if(n){if(S.showLabel){const lw=Math.min(64,sw*.28);cols.push(lw,sw-lw);sc[j]={p0:b,p1:b+1,l:b,v:b+1}}else{cols.push(sw);sc[j]={p0:b,p1:b,v:b}}}
     else{cols.push(sw);sc[j]={p0:b,p1:b}}}
   const NC=cols.length,colPx=[0,...cols];cols.forEach((px,i)=>ws.getColumn(i+1).width=Math.max(.6,(px-5)/7));
-  const rowPx=[0];let cur=0;const addRow=pt=>{cur++;ws.getRow(cur).height=pt;rowPx[cur]=pt*4/3;return cur};
+  const rowPx=[0];let cur=0,pgStart=1,maxPg=0;const addRow=pt=>{pt=Math.max(.75,Math.floor(pt/.75)*.75);cur++;ws.getRow(cur).height=pt;rowPx[cur]=pt*4/3;return cur};
+  const endPage=()=>{let s=0;for(let k=pgStart;k<=cur;k++)s+=ws.getRow(k).height+.75;maxPg=Math.max(maxPg,s);pgStart=cur+1};
   const B={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}},FN={name:fx().xl,size:10};
   const avail=PH-((S.hT?30:0)+(S.hP?22:0)+(S.hT||S.hP?6:0))*4/3-(S.pnum?(6+20)*4/3:0)-(r-1)*gap,fhPx=22;
   const anc=(c0,r0,dx,dy)=>{let cc=c0,rr=r0;while(cc<NC&&dx>=colPx[cc]){dx-=colPx[cc];cc++}while(rowPx[rr+1]!=null&&dy>=rowPx[rr]){dy-=rowPx[rr];rr++}
@@ -753,7 +754,7 @@ $('#btnXls').onclick=async()=>{busy(true);toast('엑셀 만드는 중…',60000)
   if(S.cover.on){const cb=await coverBlocks(G);let pad=Math.max(0,(PH-cb.H)/2)*.75;while(pad>0){addRow(Math.min(400,pad));pad-=400}
     cb.blocks.forEach(b=>{const rr=addRow(Math.max(8,b.h*.75));if(NC>1)ws.mergeCells(rr,1,rr,NC);const txt=b.runs.map(x=>x.text).join('');
       Object.assign(ws.getCell(rr,1),{value:txt.trim()?{richText:b.runs}:'',alignment:{horizontal:b.al,vertical:'middle'}})});
-    ws.getRow(cur).addPageBreak()}
+    endPage();ws.getRow(cur).addPageBreak()}
   for(let pi=0;pi<N;pi++){
     if(S.hT){const t=addRow(30);if(NC>1)ws.mergeCells(t,1,t,NC);Object.assign(ws.getCell(t,1),{value:S.title,font:{...FN,size:18,bold:true},alignment:{horizontal:'center',vertical:'middle'}})}
     if(S.hP){const ir=addRow(22);if(NC>1)ws.mergeCells(ir,1,ir,NC);
@@ -778,8 +779,11 @@ $('#btnXls').onclick=async()=>{busy(true);toast('엑셀 만드는 중…',60000)
     }
     if(S.pnum){addRow(6);const fr=addRow(20);if(NC>1)ws.mergeCells(fr,1,fr,NC);
       Object.assign(ws.getCell(fr,1),{value:`${pi+1} / ${N}`,font:FN,alignment:{horizontal:'center',vertical:'middle'}})}
-    if(pi<N-1)ws.getRow(cur).addPageBreak();
+    endPage();if(pi<N-1)ws.getRow(cur).addPageBreak();
   }
+  {const prW=((L?xp[2]:xp[1])-.8)*96,prH=((L?xp[1]:xp[2])-.8)*72,totW=cols.reduce((a,w)=>a+Math.ceil(w)+2,0);
+   const sc=Math.floor(Math.min(1,prW/totW,prH/maxPg)*94);ws.pageSetup.scale=Math.max(10,Math.min(100,sc));
+   ws.pageSetup.printArea=`A1:${ws.getColumn(NC).letter}${cur}`}
   const buf=await wb.xlsx.writeBuffer();toast('엑셀 준비됐어요');
   await saveFile(fname('xlsx'),new Blob([buf]))}catch(e){toast('엑셀을 만들지 못했어요. 인터넷 연결을 확인해 주세요',4000)}busy(false)};
 
