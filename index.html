@@ -145,7 +145,8 @@ main{padding:16px max(2vw,12px) 120px}
 .drop{border:2px dashed var(--ln);border-radius:12px;padding:14px;text-align:center;color:var(--mut);margin-bottom:16px}
 .drop.hot{border-color:var(--ac);color:var(--ac);background:var(--ac2)}
 .drop button{color:var(--ac);background:none;border:0;font-weight:700;cursor:pointer;text-decoration:underline;padding:0 2px}
-.pages{display:flex;flex-direction:column;align-items:center;gap:18px}
+.pages{display:flex;flex-direction:column;align-items:safe center;gap:18px;overflow-x:auto;padding-bottom:4px}
+.pages.two{flex-direction:row;flex-wrap:wrap;justify-content:safe center;align-items:flex-start}
 .pw{zoom:var(--z,1)}
 .pg{position:relative;background:#fff;color:#111;box-shadow:0 1px 2px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.10);font-family:Pretendard,"Malgun Gothic",sans-serif}
 .ttl{position:absolute;text-align:center;font-weight:700;font-size:24px;line-height:40px;height:40px}
@@ -180,7 +181,7 @@ main{padding:16px max(2vw,12px) 120px}
   <div class="drop" id="drop">사진을 여기로 끌어 놓거나 <button id="btnAdd2">사진 고르기</button> · 사진을 누르면 회전·이동·교체·삭제 · Ctrl(⌘)을 누르고 누르면 여러 장 선택 · 사진 사이로 끌어 넣기</div>
   <div class="etb" id="etb" hidden>
     <select class="in" id="eFont" title="글꼴" style="width:150px"></select>
-    <select class="in" id="eSz" title="글자 크기"><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option><option value="28">28</option><option value="32">32</option><option value="36">36</option><option value="40">40</option><option value="44">44</option><option value="48">48</option><option value="56">56</option><option value="64">64</option></select>
+    <select class="in" id="eSz" title="글자 크기"><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option><option value="28">28</option><option value="32">32</option><option value="36">36</option><option value="40">40</option><option value="44">44</option><option value="48">48</option><option value="56">56</option><option value="64">64</option></select>
     <button class="b" data-e="bold"><b>굵게</b></button><button class="b" data-e="italic"><i>기울임</i></button><button class="b" data-e="underline"><u>밑줄</u></button>
     <button class="b" data-e="justifyLeft">왼쪽</button><button class="b" data-e="justifyCenter">가운데</button><button class="b" data-e="justifyRight">오른쪽</button>
     <button class="b" data-e="blank">빈 줄 넣기</button><button class="b p" data-e="done">편집 끝내기</button>
@@ -282,6 +283,19 @@ main{padding:16px max(2vw,12px) 120px}
 .pvn:disabled{opacity:.2}.pvn.l{left:8px}.pvn.r{right:8px}
 @media(max-width:600px){.pvn{display:none}}
 </style>
+<style>
+.vz{position:fixed;right:18px;bottom:76px;z-index:28;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.vzn{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:4px 12px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.vzc{display:flex;gap:4px;align-items:center;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.vzc button{min-height:36px;min-width:36px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:none;cursor:pointer;font-size:13.5px}
+.vzc button:hover{border-color:var(--ln)}.vzc button.on{background:var(--ink);color:var(--pn);font-weight:600}
+.vzc b{min-width:44px;text-align:center;font-size:13px}
+@media(max-width:600px){.vz{bottom:72px;right:10px}.vzc button{padding:0 7px;font-size:12.5px}}
+</style>
+<div class="vz" aria-label="보기 설정">
+  <div class="vzn" id="vzN">전체 1쪽</div>
+  <div class="vzc"><button id="vzTwo" title="두 장씩 나란히 보기">2쪽 보기</button><button id="vzFit" title="A4 한 장이 화면에 다 보이게">화면에 맞춤</button><button id="vzOut" aria-label="축소">−</button><b id="vzL">100%</b><button id="vzIn" aria-label="확대">+</button></div>
+</div>
 <button class="pvb" id="pvOpen">미리보기</button>
 <div class="pv" id="pv" hidden role="dialog" aria-label="미리보기">
   <div class="pvh"><b>미리보기</b><span id="pvN"></span>
@@ -439,7 +453,13 @@ function render(){
     drawPhoto(cv.getContext('2d'),p,img,{x:6,y:6,w:cv.width-12,h:cv.height-12},fitOf(p));
   });
 }
-function zoom(){const G=geo(),w=$('#pages').clientWidth;document.documentElement.style.setProperty('--z',Math.min(1,(w-4)/G.W).toFixed(4))}
+let VZ={mode:'width',z:1,two:false};const VZS=[.25,.33,.5,.67,.75,.9,1,1.25,1.5,2];
+function vzCalc(){const G=geo(),w=$('#pages').clientWidth,c=VZ.two?2:1,fw=Math.min(1,(w-4-(c-1)*18)/c/G.W),fp=Math.min(fw,(innerHeight-62-70)/G.H);
+  return VZ.mode==='width'?fw:VZ.mode==='page'?fp:VZ.z}
+function zoom(){const z=vzCalc();document.documentElement.style.setProperty('--z',z.toFixed(4));$('#pages').classList.toggle('two',VZ.two);
+  $('#vzL').textContent=Math.round(z*100)+'%';$('#vzFit').classList.toggle('on',VZ.mode==='page');$('#vzTwo').classList.toggle('on',VZ.two);
+  const G=geo(),N=pageCount(G);$('#vzN').textContent=`전체 ${N+(S.cover.on?1:0)}쪽`+(S.cover.on?` (표지 + ${N}쪽)`:'')}
+function vzStep(d){const cur=vzCalc(),nx=d>0?VZS.find(v=>v>cur+.001):[...VZS].reverse().find(v=>v<cur-.001);VZ={...VZ,mode:'num',z:nx??cur};zoom()}
 new ResizeObserver(zoom).observe($('#main'));
 
 /* ---------- 사진 불러오기 ---------- */
@@ -589,7 +609,9 @@ function pvAt(k){if(!PV)return;const n=PV.slides.length;k=Math.max(0,Math.min(n-
   $('#pvPrev').disabled=k===0;$('#pvNext').disabled=k===n-1;pvRender(k).then(()=>{pvRender(k+1);pvRender(k-1)})}
 function pvToggleTwo(){if(!PV)return;const keep=PV.slides[pvIdx()]?.[0]||0;PV.two=PVtwo=!PV.two;buildSlides(keep)}
 function pvGo(d){const s=$('#pvs'),k=pvIdx()+d;s.scrollTo({left:k*s.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
-$('#pvOpen').onclick=openPv;$('#pvTwo').onclick=pvToggleTwo;$('#pvFit').onclick=()=>pvZoom(null);$('#pvIn').onclick=()=>pvStep(1);$('#pvOut').onclick=()=>pvStep(-1);$('#pvClose').onclick=closePv;$('#pvPrev').onclick=()=>pvGo(-1);$('#pvNext').onclick=()=>pvGo(1);
+$('#pvOpen').onclick=openPv;
+$('#vzTwo').onclick=()=>{VZ.two=!VZ.two;if(VZ.mode==='num')VZ.mode='width';zoom()};$('#vzFit').onclick=()=>{VZ.mode=VZ.mode==='page'?'width':'page';zoom()};
+$('#vzIn').onclick=()=>vzStep(1);$('#vzOut').onclick=()=>vzStep(-1);addEventListener('resize',zoom);$('#pvTwo').onclick=pvToggleTwo;$('#pvFit').onclick=()=>pvZoom(null);$('#pvIn').onclick=()=>pvStep(1);$('#pvOut').onclick=()=>pvStep(-1);$('#pvClose').onclick=closePv;$('#pvPrev').onclick=()=>pvGo(-1);$('#pvNext').onclick=()=>pvGo(1);
 let pvLock=0;$('#pv').addEventListener('wheel',e=>{if(!PV)return;
   if(e.ctrlKey||e.metaKey){e.preventDefault();if(Date.now()<pvLock)return;pvLock=Date.now()+150;pvStep(e.deltaY<0?1:-1);return}
   const box=e.target.closest&&e.target.closest('.pvp');if(PV.z!=null&&box&&(box.scrollHeight>box.clientHeight+2||box.scrollWidth>box.clientWidth+2)){
@@ -738,7 +760,7 @@ $('#eFont').innerHTML=FONTS.map(fOpt).join('');
 const PRE=[[2,1],[3,1],[2,2],[3,2],[4,2],[4,3]];
 $('#presets').innerHTML=PRE.map(([r,c])=>`<button data-rc="${r}x${c}">${r*c}장</button>`).join('');
 $('#rows').innerHTML=$('#cols').innerHTML=[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('');
-$$('select.sz').forEach(s=>s.innerHTML=[10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 44, 48, 56, 64].map(v=>`<option value="${v}">${v}</option>`).join(''));
+$$('select.sz').forEach(s=>s.innerHTML=[10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 44, 48, 56, 64].map(v=>`<option value="${v}">${v}</option>`).join(''));
 function syncUI(){
   $$('[data-c]').forEach(el=>{const k=el.dataset.c;if(el.type==='checkbox')el.checked=!!S.cover[k];else el.value=S.cover[k]});
   $$('[data-s]').forEach(el=>{const k=el.dataset.s;if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k]});
