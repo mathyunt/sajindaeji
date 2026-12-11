@@ -271,7 +271,12 @@ main{padding:16px max(2vw,12px) 120px}
 .pvs::-webkit-scrollbar{display:none}
 .pvp{flex:0 0 100%;min-width:0;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;padding:8px 64px 16px}
 @media(max-width:600px){.pvp{padding:8px 10px 16px}}
-.pvp canvas{background:#fff;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+.pvp canvas{background:#fff;box-shadow:0 6px 30px rgba(0,0,0,.5);flex:none;margin:auto}
+.pvp.zm{overflow:auto;align-items:flex-start;justify-content:flex-start}
+.pvw{display:flex;gap:16px;margin:auto;flex:none}.pvw canvas{margin:0}
+.pvz{display:flex;gap:6px;align-items:center}.pvz b{min-width:58px;text-align:center;font-size:14px;color:#ddd}
+.pvz button{min-width:40px}.pvh button.on{background:#eee;color:#111}
+@media(max-width:600px){.pvh{flex-wrap:wrap}.pvh span{flex-basis:calc(100% - 140px)}}
 .pvp .ld{color:#888}
 .pvn{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-size:22px;cursor:pointer}
 .pvn:disabled{opacity:.2}.pvn.l{left:8px}.pvn.r{right:8px}
@@ -279,7 +284,9 @@ main{padding:16px max(2vw,12px) 120px}
 </style>
 <button class="pvb" id="pvOpen">미리보기</button>
 <div class="pv" id="pv" hidden role="dialog" aria-label="미리보기">
-  <div class="pvh"><b>미리보기</b><span id="pvN"></span><button id="pvClose">닫기</button></div>
+  <div class="pvh"><b>미리보기</b><span id="pvN"></span>
+    <div class="pvz"><button id="pvTwo">2쪽 보기</button><button id="pvFit">화면에 맞춤</button><button id="pvOut" aria-label="축소">−</button><b id="pvZ">맞춤</b><button id="pvIn" aria-label="확대">+</button></div>
+    <button id="pvClose">닫기</button></div>
   <div class="pvs" id="pvs"></div>
   <button class="pvn l" id="pvPrev" aria-label="이전 쪽">◀</button><button class="pvn r" id="pvNext" aria-label="다음 쪽">▶</button>
 </div>
@@ -560,24 +567,39 @@ function tbAct(a){if(!SEL.size&&a!=='multi')return;const ix=selIdx(),ps=ix.map(i
 $('#tb').onclick=e=>{const a=e.target.dataset.a;if(a)tbAct(a)};
 
 /* ---------- 미리보기 ---------- */
-let PV=null;
+let PV=null,PV0=null,PVtwo=false;const ZS=[.25,.33,.5,.67,.75,.9,1,1.25,1.5,2,2.5,3];
 function openPv(){const G=geo(),N=pageCount(G),pages=[];if(S.cover.on)pages.push({cv:1,label:'표지'});for(let i=0;i<N;i++)pages.push({i,label:`${i+1}쪽`});
-  PV={G,N,pages,done:new Set()};$('#pvs').innerHTML=pages.map((p,k)=>`<div class="pvp" data-k="${k}"><span class="ld">불러오는 중…</span></div>`).join('');
-  $('#pv').hidden=false;$('#pvs').scrollLeft=0;pvAt(0)}
+  PV={G,N,pages,done:new Set(),z:PV0,two:PVtwo};$('#pv').hidden=false;buildSlides(0)}
+function buildSlides(keep){const P=PV.pages,sl=[];let k=0;if(PV.two){if(P[0]&&P[0].cv){sl.push([0]);k=1}for(;k<P.length;k+=2)sl.push(P[k+1]?[k,k+1]:[k])}else P.forEach((_,i)=>sl.push([i]));
+  PV.slides=sl;PV.done=new Set();$('#pvs').innerHTML=sl.map((_,i)=>`<div class="pvp" data-k="${i}"><span class="ld">불러오는 중…</span></div>`).join('');
+  const t=Math.max(0,sl.findIndex(x=>x.includes(keep)));const s=$('#pvs');s.scrollLeft=t*s.clientWidth;$('#pvTwo').classList.toggle('on',PV.two);pvLabel();pvAt(t)}
 function closePv(){$('#pv').hidden=true;$('#pvs').innerHTML='';PV=null}
 const pvIdx=()=>{const s=$('#pvs');return Math.round(s.scrollLeft/Math.max(1,s.clientWidth))};
-async function pvRender(k){if(!PV||k<0||k>=PV.pages.length||PV.done.has(k))return;PV.done.add(k);const pg=PV.pages[k],G=PV.G,box=$(`.pvp[data-k="${k}"]`);if(!box)return;
-  const bw=box.clientWidth-(innerWidth<=600?20:128),bh=box.clientHeight-24,fit=Math.max(.2,Math.min(bw/G.W,bh/G.H)),d=devicePixelRatio||1;
-  await document.fonts.ready;const cv=pg.cv?await coverCanvas(G,fit*d):await pageCanvas(pg.i,G,PV.N,fit*d);if(!PV)return;
-  cv.style.width=Math.round(G.W*fit)+'px';cv.style.height=Math.round(G.H*fit)+'px';box.innerHTML='';box.appendChild(cv)}
-function pvAt(k){if(!PV)return;const n=PV.pages.length;k=Math.max(0,Math.min(n-1,k));$('#pvN').textContent=`${PV.pages[k].label} · ${k+1} / ${n}`;
+async function pvRender(k){if(!PV||k<0||k>=PV.slides.length||PV.done.has(k))return;PV.done.add(k);const G=PV.G,box=$(`.pvp[data-k="${k}"]`);if(!box)return;
+  const z=PV.z??pvFitZ(),d=devicePixelRatio||1,res=Math.min(z*d,3.2);box.classList.toggle('zm',PV.z!=null);await document.fonts.ready;const out=[];
+  for(const pi of PV.slides[k]){const pg=PV.pages[pi],cv=pg.cv?await coverCanvas(G,res):await pageCanvas(pg.i,G,PV.N,res);if(!PV)return;
+    cv.style.width=Math.round(G.W*z)+'px';cv.style.height=Math.round(G.H*z)+'px';out.push(cv)}
+  box.innerHTML='';const wrap=document.createElement('div');wrap.className='pvw';wrap.append(...out);box.appendChild(wrap)}
+function pvFitZ(){const s=$('#pvs'),c=PV.two?2:1,bw=(s.clientWidth-(innerWidth<=600?20:128)-(c-1)*16)/c,bh=s.clientHeight-24;return Math.max(.1,Math.min(bw/PV.G.W,bh/PV.G.H))}
+function pvZoom(z){if(!PV)return;const k=pvIdx();PV.z=z==null?null:Math.max(ZS[0],Math.min(ZS[ZS.length-1],z));PV0=PV.z;PV.done.clear();
+  $$('.pvp').forEach(b=>{b.innerHTML='<span class="ld">불러오는 중…</span>';b.classList.remove('zm');b.scrollTop=0;b.scrollLeft=0});pvLabel();pvAt(k)}
+function pvLabel(){if(!PV)return;const f=pvFitZ();$('#pvZ').textContent=PV.z==null?`맞춤 ${Math.round(f*100)}%`:`${Math.round(PV.z*100)}%`;$('#pvFit').classList.toggle('on',PV.z==null)}
+function pvStep(dir){if(!PV)return;const cur=PV.z??pvFitZ();const nx=dir>0?ZS.find(v=>v>cur+.001):[...ZS].reverse().find(v=>v<cur-.001);pvZoom(nx??cur)}
+function pvAt(k){if(!PV)return;const n=PV.slides.length;k=Math.max(0,Math.min(n-1,k));$('#pvN').textContent=`${PV.slides[k].map(i=>PV.pages[i].label).join(' · ')}  (${k+1} / ${n})`;
   $('#pvPrev').disabled=k===0;$('#pvNext').disabled=k===n-1;pvRender(k).then(()=>{pvRender(k+1);pvRender(k-1)})}
+function pvToggleTwo(){if(!PV)return;const keep=PV.slides[pvIdx()]?.[0]||0;PV.two=PVtwo=!PV.two;buildSlides(keep)}
 function pvGo(d){const s=$('#pvs'),k=pvIdx()+d;s.scrollTo({left:k*s.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
-$('#pvOpen').onclick=openPv;$('#pvClose').onclick=closePv;$('#pvPrev').onclick=()=>pvGo(-1);$('#pvNext').onclick=()=>pvGo(1);
-let pvLock=0;$('#pv').addEventListener('wheel',e=>{if(!PV)return;e.preventDefault();const d=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX;
+$('#pvOpen').onclick=openPv;$('#pvTwo').onclick=pvToggleTwo;$('#pvFit').onclick=()=>pvZoom(null);$('#pvIn').onclick=()=>pvStep(1);$('#pvOut').onclick=()=>pvStep(-1);$('#pvClose').onclick=closePv;$('#pvPrev').onclick=()=>pvGo(-1);$('#pvNext').onclick=()=>pvGo(1);
+let pvLock=0;$('#pv').addEventListener('wheel',e=>{if(!PV)return;
+  if(e.ctrlKey||e.metaKey){e.preventDefault();if(Date.now()<pvLock)return;pvLock=Date.now()+150;pvStep(e.deltaY<0?1:-1);return}
+  const box=e.target.closest&&e.target.closest('.pvp');if(PV.z!=null&&box&&(box.scrollHeight>box.clientHeight+2||box.scrollWidth>box.clientWidth+2)){
+    const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-2,atTop=box.scrollTop<=1;if(!((e.deltaY>0&&atEnd)||(e.deltaY<0&&atTop)))return}
+  e.preventDefault();const d=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX;
   if(Math.abs(d)<4||Date.now()<pvLock)return;pvLock=Date.now()+450;pvGo(d>0?1:-1)},{passive:false});
 let pvT;$('#pvs').addEventListener('scroll',()=>{clearTimeout(pvT);pvT=setTimeout(()=>pvAt(pvIdx()),80)});
-document.addEventListener('keydown',e=>{if($('#pv').hidden)return;if(e.key==='Escape')closePv();else if(e.key==='ArrowRight'){e.preventDefault();pvGo(1)}else if(e.key==='ArrowLeft'){e.preventDefault();pvGo(-1)}},true);
+document.addEventListener('keydown',e=>{if($('#pv').hidden)return;
+  if(e.key==='+'||e.key==='='){e.preventDefault();pvStep(1);return}if(e.key==='-'){e.preventDefault();pvStep(-1);return}if(e.key==='0'){e.preventDefault();pvZoom(null);return}if(e.key==='2'){e.preventDefault();pvToggleTwo();return}
+  if(e.key==='Escape')closePv();else if(e.key==='ArrowRight'){e.preventDefault();pvGo(1)}else if(e.key==='ArrowLeft'){e.preventDefault();pvGo(-1)}},true);
 
 /* ---------- 사진 목록 ---------- */
 function renderList(){if($('#dr').hidden)return;const G=geo(),cnt=S.photos.length;$('#drN').textContent=`${cnt}장`;
@@ -660,7 +682,7 @@ $('#md').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b
   if(m==='ok'){const p=S.photos[E.i];if(p&&p.id===w.id){snap();const full=w.crop.x<.001&&w.crop.y<.001&&w.crop.w>.999&&w.crop.h>.999;
     Object.assign(p,{rot:w.rot,flip:w.flip||undefined,crop:full?null:w.crop,zoom:Math.abs(w.zoom-1)<.001?null:w.zoom,fit:w.fit});render();save();toast('사진을 고쳤어요')}closeEd();return}
   syncEd()});
-addEventListener('resize',()=>{if(E)drawStage()});
+addEventListener('resize',()=>{if(E)drawStage();if(PV&&PV.z==null){clearTimeout(window._pvr);window._pvr=setTimeout(()=>pvZoom(null),200)}});
 
 /* ---------- 표지 편집 ---------- */
 let editing=false,savedR=null;
