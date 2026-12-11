@@ -168,6 +168,13 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 .vl:focus{background:#fff8e6}
 .bt{border-top:1px solid #222}.bl{border-left:1px solid #222}
 .pl{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
+.prow{display:flex;gap:16px;align-items:flex-start;justify-content:safe center;max-width:100%}
+.pages.two .prow{display:contents}
+.gh{flex:none;width:var(--gw);height:calc(var(--z) * var(--ph));border:2px dashed var(--ln);border-radius:10px;background:transparent;color:var(--mut);opacity:.75;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font:inherit;font-size:14px;transition:opacity .15s,border-color .15s,color .15s}
+.gh span{font-size:30px;line-height:1;font-weight:300}
+.gh:hover,.gh:focus-visible{opacity:1;border-color:var(--ac);color:var(--ac)}
+.lk{border:0;background:none;color:var(--ac);cursor:pointer;font-size:12px;padding:0;text-decoration:underline}
+:root{--gw:120px}@media(max-width:600px){:root{--gw:64px}.gh{font-size:12px}}
 .cov{position:absolute;display:flex;flex-direction:column;justify-content:center}
 .ced{text-align:center;line-height:1.5;font-size:16px;color:#111;outline:none;min-height:30px}
 .ced p,.ced div{margin:0;min-height:1em}
@@ -289,13 +296,20 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 .vzc{display:flex;flex-direction:column;gap:2px;align-items:stretch;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .vzc button{min-height:36px;min-width:36px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:none;cursor:pointer;font-size:13.5px}
 .vzc button:hover{border-color:var(--ln)}.vzc button.on{background:var(--ink);color:var(--pn);font-weight:600}
-.vzc b{text-align:center;font-size:13px;padding:2px 0}.vzc hr{border:0;border-top:1px solid var(--ln);margin:3px 2px}
+.vzc b{text-align:center;font-size:13px;padding:2px 0}
+.vzc input[type=range]{width:100%;margin:4px 0;accent-color:var(--ac)}
+.vzi{display:flex;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600}
+.vzi input{width:52px;min-height:30px;border:1px solid var(--ln);border-radius:6px;background:transparent;text-align:center;font:inherit;font-size:14px;-moz-appearance:textfield}
+.vzi input::-webkit-inner-spin-button,.vzi input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.vzc hr{border:0;border-top:1px solid var(--ln);margin:3px 2px}
 .vzn{text-align:center;line-height:1.35;border-radius:12px;padding:6px 8px}
 @media(max-width:600px){.vz{bottom:72px;right:10px;width:96px}.vzc button{padding:0 6px;font-size:12.5px}}
 </style>
 <div class="vz" aria-label="보기 설정">
   <div class="vzn" id="vzN">전체 1쪽</div>
-  <div class="vzc"><button id="vzTwo" title="두 장씩 나란히 보기">2쪽 보기</button><button id="vzFit" title="A4 한 장이 화면에 다 보이게">화면에 맞춤</button><hr><button id="vzIn" aria-label="확대">+ 확대</button><b id="vzL">100%</b><button id="vzOut" aria-label="축소">− 축소</button></div>
+  <div class="vzc"><button id="vzTwo" title="두 장씩 나란히 보기">2쪽 보기</button><button id="vzFit" title="A4 한 장이 화면에 다 보이게">화면에 맞춤</button><hr><button id="vzIn" aria-label="확대">+ 확대</button>
+    <input type="range" id="vzR" min="25" max="200" step="1" aria-label="배율">
+    <label class="vzi"><input type="number" id="vzI" min="25" max="200" step="1" inputmode="numeric" aria-label="배율 직접 입력">%</label>
+    <button id="vzOut" aria-label="축소">− 축소</button></div>
 </div>
 <button class="pvb" id="pvOpen">미리보기</button>
 <div class="pv" id="pv" hidden role="dialog" aria-label="미리보기">
@@ -393,7 +407,8 @@ function geo(){
   }
   return {L,W,H,M,HH,FH,slots,per:r*c};
 }
-const pageCount=G=>Math.max(1,Math.ceil(S.photos.length/G.per));
+const needPages=G=>Math.max(1,Math.ceil(S.photos.length/G.per));
+const pageCount=G=>Math.max(needPages(G),S.minPages||1);
 const fitOf=p=>p.fit||S.fit;
 
 const OC=new Map();
@@ -423,7 +438,7 @@ function render(){
   if(S.cover.on)h+=`<div>    <div class="pw"><div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(cfc())}"><div class="cov" style="left:${G.M}px;top:${G.M}px;width:${G.W-2*G.M}px;height:${G.H-2*G.M}px">
     <div class="ced${editing?' ed':''}" id="ced" ${editing?'contenteditable="true" spellcheck="false"':'title="두 번 누르면 편집"'}>${coverHtml()}</div></div></div></div><div class="pl">표지</div><div class="cvbar"><button class="b${editing?' p':''}" id="cvEdit">${editing?'편집 끝내기':'표지 편집'}</button>${S.cover.html!=null?'<button class="b" id="cvReset">설정값으로 다시 만들기</button>':''}</div></div>`;
   for(let pi=0;pi<N;pi++){
-    h+=`<div><div class="pw"><div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(fc())}">
+    h+=`<div class="prow">${pi===0&&!S.cover.on?'<button class="gh" id="ghCover"><span>+</span>표지 넣기</button>':''}<div><div class="pw"><div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(fc())}">
     ${S.hT?`<div class="ttl" style="left:${G.M}px;top:${G.M}px;width:${G.W-2*G.M}px">${esc(S.title)}</div>`:''}
     ${S.hP?`<div class="inf" style="left:${G.M}px;top:${G.M+(S.hT?46:0)}px;width:${G.W-2*G.M}px">공사명 : ${esc(S.project)}</div>`:''}
     ${S.pnum?`<div class="pn" style="left:${G.M}px;width:${G.W-2*G.M}px;top:${G.H-G.M-20}px">${pi+1} / ${N}</div>`:''}`;
@@ -439,7 +454,7 @@ function render(){
       });
       h+='</div>';
     });
-    h+=`</div></div><div class="pl">${pi+1}쪽</div></div>`;
+    h+=`</div></div><div class="pl">${pi+1}쪽${pi>0&&pi>=needPages(G)&&pi===N-1?' · <button class="lk" id="ghDel">빈 쪽 삭제</button>':''}</div></div>${pi===N-1?'<button class="gh" id="ghAdd"><span>+</span>페이지 추가</button>':''}</div>`;
   }
   $('#pages').innerHTML=h;zoom();
   $('#stat').textContent=`사진 ${cnt}장 · ${S.cover.on?'표지 + ':''}${N}쪽`;
@@ -453,11 +468,11 @@ function render(){
     drawPhoto(cv.getContext('2d'),p,img,{x:6,y:6,w:cv.width-12,h:cv.height-12},fitOf(p));
   });
 }
-let VZ={mode:'width',z:1,two:false};const VZS=[.25,.33,.5,.67,.75,.9,1,1.25,1.5,2];
-function vzCalc(){const G=geo(),w=$('#pages').clientWidth,c=VZ.two?2:1,fw=Math.min(1,(w-4-(c-1)*18)/c/G.W),fp=Math.min(fw,(innerHeight-62-70)/G.H);
+let VZ={mode:'page',z:1,two:false};const VZS=[.25,.33,.5,.67,.75,.9,1,1.25,1.5,2];
+function vzCalc(){const G=geo(),gw=innerWidth<=600?64:120,w=$('#pages').clientWidth-2*(gw+16),c=VZ.two?2:1,fw=Math.min(1,(w-4-(c-1)*18)/c/G.W),pt=$('#pages').getBoundingClientRect().top+scrollY,fp=Math.min(fw,(innerHeight-Math.min(pt,240)-34)/G.H);
   return VZ.mode==='width'?fw:VZ.mode==='page'?fp:VZ.z}
-function zoom(){const z=vzCalc();document.documentElement.style.setProperty('--z',z.toFixed(4));$('#pages').classList.toggle('two',VZ.two);
-  $('#vzL').textContent=Math.round(z*100)+'%';$('#vzFit').classList.toggle('on',VZ.mode==='page');$('#vzTwo').classList.toggle('on',VZ.two);
+function zoom(){const z=vzCalc();document.documentElement.style.setProperty('--z',z.toFixed(4));document.documentElement.style.setProperty('--ph',geo().H+'px');$('#pages').classList.toggle('two',VZ.two);
+  const zp=Math.round(z*100);$('#vzR').value=zp;if(document.activeElement!==$('#vzI'))$('#vzI').value=zp;$('#vzFit').classList.toggle('on',VZ.mode==='page');$('#vzTwo').classList.toggle('on',VZ.two);
   const G=geo(),N=pageCount(G);$('#vzN').innerHTML=`전체 ${N+(S.cover.on?1:0)}쪽`+(S.cover.on?`<br><small style="font-weight:400;color:var(--mut)">표지 + ${N}쪽</small>`:'')}
 function vzStep(d){const cur=vzCalc(),nx=d>0?VZS.find(v=>v>cur+.001):[...VZS].reverse().find(v=>v<cur-.001);VZ={...VZ,mode:'num',z:nx??cur};zoom()}
 new ResizeObserver(zoom).observe($('#main'));
@@ -611,7 +626,12 @@ function pvToggleTwo(){if(!PV)return;const keep=PV.slides[pvIdx()]?.[0]||0;PV.tw
 function pvGo(d){const s=$('#pvs'),k=pvIdx()+d;s.scrollTo({left:k*s.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 $('#pvOpen').onclick=openPv;
 $('#vzTwo').onclick=()=>{VZ.two=!VZ.two;if(VZ.mode==='num')VZ.mode='width';zoom()};$('#vzFit').onclick=()=>{VZ.mode=VZ.mode==='page'?'width':'page';zoom()};
-$('#vzIn').onclick=()=>vzStep(1);$('#vzOut').onclick=()=>vzStep(-1);addEventListener('resize',zoom);$('#pvTwo').onclick=pvToggleTwo;$('#pvFit').onclick=()=>pvZoom(null);$('#pvIn').onclick=()=>pvStep(1);$('#pvOut').onclick=()=>pvStep(-1);$('#pvClose').onclick=closePv;$('#pvPrev').onclick=()=>pvGo(-1);$('#pvNext').onclick=()=>pvGo(1);
+$('#vzIn').onclick=()=>vzStep(1);
+const vzSet=v=>{v=Math.max(25,Math.min(200,Math.round(+v)||100));VZ={...VZ,mode:'num',z:v/100};zoom()};
+$('#vzR').addEventListener('input',e=>{$('#vzI').value=e.target.value;vzSet(e.target.value)});
+$('#vzI').addEventListener('focus',e=>e.target.select());
+$('#vzI').addEventListener('change',e=>vzSet(e.target.value));
+$('#vzI').addEventListener('keydown',e=>{if(e.key==='Enter'){vzSet(e.target.value);e.target.blur()}else if(e.key==='Escape'){e.target.blur();zoom()}});$('#vzOut').onclick=()=>vzStep(-1);addEventListener('resize',zoom);$('#pvTwo').onclick=pvToggleTwo;$('#pvFit').onclick=()=>pvZoom(null);$('#pvIn').onclick=()=>pvStep(1);$('#pvOut').onclick=()=>pvStep(-1);$('#pvClose').onclick=closePv;$('#pvPrev').onclick=()=>pvGo(-1);$('#pvNext').onclick=()=>pvGo(1);
 let pvLock=0;$('#pv').addEventListener('wheel',e=>{if(!PV)return;
   if(e.ctrlKey||e.metaKey){e.preventDefault();if(Date.now()<pvLock)return;pvLock=Date.now()+150;pvStep(e.deltaY<0?1:-1);return}
   const box=e.target.closest&&e.target.closest('.pvp');if(PV.z!=null&&box&&(box.scrollHeight>box.clientHeight+2||box.scrollWidth>box.clientWidth+2)){
@@ -706,6 +726,12 @@ $('#md').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b
   syncEd()});
 addEventListener('resize',()=>{if(E)drawStage();if(PV&&PV.z==null){clearTimeout(window._pvr);window._pvr=setTimeout(()=>pvZoom(null),200)}});
 
+function coverHdr(on){if(on){S.hdrPrev={hT:S.hT,hP:S.hP};S.hT=false;S.hP=false;S.pnum=true}else if(S.hdrPrev){S.hT=S.hdrPrev.hT;S.hP=S.hdrPrev.hP;delete S.hdrPrev}}
+$('#pages').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
+  if(id==='ghCover'){snap();S.cover.on=true;coverHdr(true);syncUI();render();save();toast('표지를 넣었어요 · 설정의 표지 칸이나 "표지 편집"으로 내용을 고쳐요')}
+  if(id==='ghAdd'){snap();const G=geo();S.minPages=pageCount(G)+1;render();save();setTimeout(()=>{const p=$$('.prow');p[p.length-1]?.scrollIntoView({block:'center',behavior:'smooth'})},30)}
+  if(id==='ghDel'){snap();const G=geo();S.minPages=Math.max(needPages(G),pageCount(G)-1);render();save()}});
+
 /* ---------- 표지 편집 ---------- */
 let editing=false,savedR=null;
 const ED=()=>$('#ced');
@@ -782,7 +808,7 @@ A.addEventListener('input',e=>{const t=e.target;if(t.matches('.in'))flushPend();
 A.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.s&&t.type==='checkbox'){snap();S[t.dataset.s]=t.checked;render();save()}
   if(t.dataset.c&&t.type==='checkbox'){snap();S.cover[t.dataset.c]=t.checked;
-    if(t.dataset.c==='on'){if(t.checked){S.hdrPrev={hT:S.hT,hP:S.hP};S.hT=false;S.hP=false;S.pnum=true}else if(S.hdrPrev){S.hT=S.hdrPrev.hT;S.hP=S.hdrPrev.hP;delete S.hdrPrev}syncUI()}
+    if(t.dataset.c==='on'){coverHdr(t.checked);syncUI()}
     render();save();if(t.checked)setTimeout(()=>$('#ced')?.scrollIntoView({block:'center'}),50)}
   if(t.dataset.fo!=null){snap();S.fields[+t.dataset.fo].on=t.checked;render();save()}
   if(t.id==='rows'||t.id==='cols'){S[t.id]=+t.value;syncUI();render();save()}});
@@ -803,7 +829,7 @@ function bulk(all){const k=$('#bulkK').value,v=$('#bulkV').value;if(!S.photos.le
 $('#bulkE').onclick=()=>bulk(false);$('#bulkA').onclick=()=>bulk(true);
 let newT=0;$('#newP').onclick=e=>{const b=e.target;
   if(Date.now()-newT>3000){newT=Date.now();b.textContent='한 번 더 누르면 비워요';setTimeout(()=>b.textContent='새로 만들기',3000);return}
-  snap();S.photos=[];S.project='';SEL.clear();syncUI();render();save();b.textContent='새로 만들기';newT=0;toast('비웠어요 · 되돌리기로 살릴 수 있어요')};
+  snap();S.photos=[];S.project='';S.minPages=0;SEL.clear();syncUI();render();save();b.textContent='새로 만들기';newT=0;toast('비웠어요 · 되돌리기로 살릴 수 있어요')};
 
 /* ---------- 파일 저장 ---------- */
 let dl,dlP=(window.claude&&claude.use)?claude.use('downloads').then(d=>dl=d).catch(()=>dl=null):Promise.resolve(undefined);
