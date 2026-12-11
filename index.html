@@ -315,7 +315,7 @@ const PAPER={A4:[794,1123],A3:[1123,1587],B4:[971,1376],LT:[816,1056]};
 const XP={A4:[9,8.27,11.69],A3:[8,11.69,16.54],B4:[12,10.12,14.33],LT:[1,8.5,11]};
 const _d=new Date();
 const DEF={title:'사 진 대 지',project:'',pnum:true,hT:true,hP:true,
-  cover:{on:false,title:'사 진 대 지',tS:32,pre:'공사명 :',pS:20,sub:'',sS:15,date:`${_d.getFullYear()}년 ${_d.getMonth()+1}월`,dS:16,com:'더레체',cS:20,g1:1,g2:11,g3:6,font:'',html:null},showLabel:false,lv:2,paper:'A4',font:'pre',orient:'p',rows:3,cols:2,desc:'below',fit:'contain',fnDesc:false,
+  cover:{on:false,title:'사 진 대 지',tS:32,pre:'공사명 :',pS:20,sub:'',sS:15,date:`${_d.getFullYear()}년 ${_d.getMonth()+1}월`,dS:16,com:'회사명',cS:20,g1:1,g2:11,g3:6,font:'',html:null},showLabel:false,lv:2,paper:'A4',font:'pre',orient:'p',rows:3,cols:2,desc:'below',fit:'contain',fnDesc:false,
   fields:[{k:'n',label:'파일명',on:true,opts:[]},{k:'a',label:'공종',on:false,opts:['토공사','철근공사','거푸집공사','콘크리트 타설','조적공사','방수공사','미장공사','타일공사','도장공사','전기공사','설비공사','안전교육']},
     {k:'b',label:'위치',on:false,opts:[]},{k:'c',label:'내용',on:false,opts:['작업 전','작업 중','작업 후','검측','자재 반입']},{k:'d',label:'일자',on:false,opts:[]},{k:'e',label:'비고',on:false,opts:[]}],photos:[]};
 function fixS(){
@@ -574,6 +574,8 @@ function pvAt(k){if(!PV)return;const n=PV.pages.length;k=Math.max(0,Math.min(n-1
   $('#pvPrev').disabled=k===0;$('#pvNext').disabled=k===n-1;pvRender(k).then(()=>{pvRender(k+1);pvRender(k-1)})}
 function pvGo(d){const s=$('#pvs'),k=pvIdx()+d;s.scrollTo({left:k*s.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 $('#pvOpen').onclick=openPv;$('#pvClose').onclick=closePv;$('#pvPrev').onclick=()=>pvGo(-1);$('#pvNext').onclick=()=>pvGo(1);
+let pvLock=0;$('#pv').addEventListener('wheel',e=>{if(!PV)return;e.preventDefault();const d=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX;
+  if(Math.abs(d)<4||Date.now()<pvLock)return;pvLock=Date.now()+450;pvGo(d>0?1:-1)},{passive:false});
 let pvT;$('#pvs').addEventListener('scroll',()=>{clearTimeout(pvT);pvT=setTimeout(()=>pvAt(pvIdx()),80)});
 document.addEventListener('keydown',e=>{if($('#pv').hidden)return;if(e.key==='Escape')closePv();else if(e.key==='ArrowRight'){e.preventDefault();pvGo(1)}else if(e.key==='ArrowLeft'){e.preventDefault();pvGo(-1)}},true);
 
