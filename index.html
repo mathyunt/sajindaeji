@@ -261,6 +261,28 @@ main{padding:16px max(2vw,12px) 120px}
   <ol class="dl" id="dl"></ol>
   <p class="note">끌어서 순서를 바꾸거나 ▲▼로 옮겨요. 항목을 누르면 사진대지의 그 사진으로 이동해요. Ctrl(⌘)·Shift로 여러 장 고를 수 있어요.</p>
 </div>
+<style>
+.pvb{position:fixed;right:18px;bottom:18px;z-index:28;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:var(--ink);color:var(--pn);font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
+.pv{position:fixed;inset:0;z-index:55;background:#1b1918;display:flex;flex-direction:column;color:#eee}
+.pv[hidden]{display:none}
+.pvh{display:flex;align-items:center;gap:10px;padding:10px 14px}.pvh b{font-size:16px}.pvh span{flex:1;color:#aaa;font-size:14px}
+.pvh button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #555;background:#2a2725;color:#eee;cursor:pointer}
+.pvs{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.pvs::-webkit-scrollbar{display:none}
+.pvp{flex:0 0 100%;min-width:0;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;padding:8px 64px 16px}
+@media(max-width:600px){.pvp{padding:8px 10px 16px}}
+.pvp canvas{background:#fff;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+.pvp .ld{color:#888}
+.pvn{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-size:22px;cursor:pointer}
+.pvn:disabled{opacity:.2}.pvn.l{left:8px}.pvn.r{right:8px}
+@media(max-width:600px){.pvn{display:none}}
+</style>
+<button class="pvb" id="pvOpen">미리보기</button>
+<div class="pv" id="pv" hidden role="dialog" aria-label="미리보기">
+  <div class="pvh"><b>미리보기</b><span id="pvN"></span><button id="pvClose">닫기</button></div>
+  <div class="pvs" id="pvs"></div>
+  <button class="pvn l" id="pvPrev" aria-label="이전 쪽">◀</button><button class="pvn r" id="pvNext" aria-label="다음 쪽">▶</button>
+</div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fAdd" accept="image/*" multiple hidden>
 <input type="file" id="fRep" accept="image/*" hidden>
@@ -536,6 +558,24 @@ function tbAct(a){if(!SEL.size&&a!=='multi')return;const ix=selIdx(),ps=ix.map(i
   if(a==='del'){S.photos=S.photos.filter(p=>!SEL.has(p.id));toast(`${ps.length}장 삭제했어요 · 되돌리기로 살릴 수 있어요`);SEL.clear();multi=false}
   render();save()}
 $('#tb').onclick=e=>{const a=e.target.dataset.a;if(a)tbAct(a)};
+
+/* ---------- 미리보기 ---------- */
+let PV=null;
+function openPv(){const G=geo(),N=pageCount(G),pages=[];if(S.cover.on)pages.push({cv:1,label:'표지'});for(let i=0;i<N;i++)pages.push({i,label:`${i+1}쪽`});
+  PV={G,N,pages,done:new Set()};$('#pvs').innerHTML=pages.map((p,k)=>`<div class="pvp" data-k="${k}"><span class="ld">불러오는 중…</span></div>`).join('');
+  $('#pv').hidden=false;$('#pvs').scrollLeft=0;pvAt(0)}
+function closePv(){$('#pv').hidden=true;$('#pvs').innerHTML='';PV=null}
+const pvIdx=()=>{const s=$('#pvs');return Math.round(s.scrollLeft/Math.max(1,s.clientWidth))};
+async function pvRender(k){if(!PV||k<0||k>=PV.pages.length||PV.done.has(k))return;PV.done.add(k);const pg=PV.pages[k],G=PV.G,box=$(`.pvp[data-k="${k}"]`);if(!box)return;
+  const bw=box.clientWidth-(innerWidth<=600?20:128),bh=box.clientHeight-24,fit=Math.max(.2,Math.min(bw/G.W,bh/G.H)),d=devicePixelRatio||1;
+  await document.fonts.ready;const cv=pg.cv?await coverCanvas(G,fit*d):await pageCanvas(pg.i,G,PV.N,fit*d);if(!PV)return;
+  cv.style.width=Math.round(G.W*fit)+'px';cv.style.height=Math.round(G.H*fit)+'px';box.innerHTML='';box.appendChild(cv)}
+function pvAt(k){if(!PV)return;const n=PV.pages.length;k=Math.max(0,Math.min(n-1,k));$('#pvN').textContent=`${PV.pages[k].label} · ${k+1} / ${n}`;
+  $('#pvPrev').disabled=k===0;$('#pvNext').disabled=k===n-1;pvRender(k).then(()=>{pvRender(k+1);pvRender(k-1)})}
+function pvGo(d){const s=$('#pvs'),k=pvIdx()+d;s.scrollTo({left:k*s.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+$('#pvOpen').onclick=openPv;$('#pvClose').onclick=closePv;$('#pvPrev').onclick=()=>pvGo(-1);$('#pvNext').onclick=()=>pvGo(1);
+let pvT;$('#pvs').addEventListener('scroll',()=>{clearTimeout(pvT);pvT=setTimeout(()=>pvAt(pvIdx()),80)});
+document.addEventListener('keydown',e=>{if($('#pv').hidden)return;if(e.key==='Escape')closePv();else if(e.key==='ArrowRight'){e.preventDefault();pvGo(1)}else if(e.key==='ArrowLeft'){e.preventDefault();pvGo(-1)}},true);
 
 /* ---------- 사진 목록 ---------- */
 function renderList(){if($('#dr').hidden)return;const G=geo(),cnt=S.photos.length;$('#drN').textContent=`${cnt}장`;
