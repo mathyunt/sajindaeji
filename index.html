@@ -73,7 +73,7 @@ aside details[open]>summary::after{content:"접기"}
 .bs{display:flex;flex-wrap:wrap;gap:6px}
 .bs .b{min-height:36px;padding:0 10px;font-size:14px}
 .fb{margin-bottom:8px}
-.r2{display:flex;gap:6px}.r2 .in{flex:1}.r2 .sz{flex:0 0 78px;padding:8px 4px}.fb .lst{min-height:36px;padding:0 10px;font-size:13px;flex:none}
+.r2{display:flex;gap:6px}.r2 small{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}.r2 .in{flex:1}.r2 .sz{flex:0 0 78px;padding:8px 4px}.fb .lst{min-height:36px;padding:0 10px;font-size:13px;flex:none}
 .ta{width:100%;min-height:110px;margin-top:6px;resize:vertical;line-height:1.5}
 .pk{position:fixed;z-index:35;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow:auto;padding:4px;display:none}
 .pk.on{display:block}.pk button{display:block;width:100%;text-align:left;min-height:36px;padding:0 10px;border:0;background:none;border-radius:6px;cursor:pointer;white-space:nowrap}
@@ -99,7 +99,8 @@ aside details[open]>summary::after{content:"접기"}
     <label class="fld"><span>공사명 아래 한 줄 (없으면 비워 두기)</span><div class="r2"><input class="in" data-c="sub" placeholder="예: - 바람막이 철거_17개소"><select class="in sz" data-c="sS"></select></div></label>
     <label class="fld"><span>날짜</span><div class="r2"><input class="in" data-c="date"><select class="in sz" data-c="dS"></select></div></label>
     <label class="fld"><span>회사명</span><div class="r2"><input class="in" data-c="com" placeholder="예: ○○건설㈜"><select class="in sz" data-c="cS"></select></div></label>
-    <label class="fld"><span>항목 사이 빈 줄 수</span><select class="in" data-c="gap"><option value="0">0줄</option><option value="1">1줄</option><option value="2">2줄</option><option value="3">3줄</option><option value="4">4줄</option><option value="5">5줄</option><option value="6">6줄</option><option value="7">7줄</option><option value="8">8줄</option></select></label>
+    <div class="fld"><span>줄 띄움 (빈 줄 수)</span>
+      <div class="r2" style="flex-wrap:wrap"><label style="flex:1 1 30%"><small>제목↔공사명</small><select class="in" data-c="g1"><option value="0">0줄</option><option value="1">1줄</option><option value="2">2줄</option><option value="3">3줄</option><option value="4">4줄</option><option value="5">5줄</option><option value="6">6줄</option><option value="7">7줄</option><option value="8">8줄</option><option value="9">9줄</option><option value="10">10줄</option><option value="11">11줄</option><option value="12">12줄</option><option value="13">13줄</option><option value="14">14줄</option><option value="15">15줄</option></select></label><label style="flex:1 1 30%"><small>공사명↔날짜</small><select class="in" data-c="g2"><option value="0">0줄</option><option value="1">1줄</option><option value="2">2줄</option><option value="3">3줄</option><option value="4">4줄</option><option value="5">5줄</option><option value="6">6줄</option><option value="7">7줄</option><option value="8">8줄</option><option value="9">9줄</option><option value="10">10줄</option><option value="11">11줄</option><option value="12">12줄</option><option value="13">13줄</option><option value="14">14줄</option><option value="15">15줄</option></select></label><label style="flex:1 1 30%"><small>날짜↔회사명</small><select class="in" data-c="g3"><option value="0">0줄</option><option value="1">1줄</option><option value="2">2줄</option><option value="3">3줄</option><option value="4">4줄</option><option value="5">5줄</option><option value="6">6줄</option><option value="7">7줄</option><option value="8">8줄</option><option value="9">9줄</option><option value="10">10줄</option><option value="11">11줄</option><option value="12">12줄</option><option value="13">13줄</option><option value="14">14줄</option><option value="15">15줄</option></select></label></div></div>
     <div class="bs"><button class="b p" id="cvEdit2">표지 편집</button><button class="b" id="cvReset2">설정값으로 다시 만들기</button></div>
     <p class="note" id="cvNote"></p>
   </div>
@@ -285,14 +286,14 @@ const fontOfFamily=ff=>FONTS.find(f=>ff.replace(/"/g,'').trim().startsWith(fam1(
 function clean(html){const t=document.createElement('template');t.innerHTML=String(html);const ok=/^(P|DIV|BR|SPAN|B|I|U|STRONG|EM|FONT)$/;
   [...t.content.querySelectorAll('*')].reverse().forEach(el=>{if(!ok.test(el.tagName)){if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|IMG|SVG|LINK|META)$/i.test(el.tagName))el.remove();else el.replaceWith(...el.childNodes)}
     else[...el.attributes].forEach(a=>{if(a.name!=='style'&&!(el.tagName==='FONT'&&a.name==='size'))el.removeAttribute(a.name)})});return t.innerHTML}
-function coverGen(){const c=S.cover,gap='<p><br></p>'.repeat(+c.gap||0),L=(t,s,b)=>`<p style="font-size:${s}px${b?';font-weight:700':''}">${esc(t)||'<br>'}</p>`;
-  let h=L(c.title,c.tS,1)+gap+L(`${c.pre} ${S.project}`.trim(),c.pS,1);if(c.sub)h+=L(c.sub,c.sS,0);return h+gap+L(c.date,c.dS,0)+gap+L(c.com,c.cS,1)}
+function coverGen(){const c=S.cover,G=n=>'<p><br></p>'.repeat(+n||0),L=(t,s,b)=>`<p style="font-size:${s}px${b?';font-weight:700':''}">${esc(t)||'<br>'}</p>`;
+  let h=L(c.title,c.tS,1)+G(c.g1)+L(`${c.pre} ${S.project}`.trim(),c.pS,1);if(c.sub)h+=L(c.sub,c.sS,0);return h+G(c.g2)+L(c.date,c.dS,0)+G(c.g3)+L(c.com,c.cS,1)}
 const coverHtml=()=>S.cover.html!=null?S.cover.html:coverGen();
 const PAPER={A4:[794,1123],A3:[1123,1587],B4:[971,1376],LT:[816,1056]};
 const XP={A4:[9,8.27,11.69],A3:[8,11.69,16.54],B4:[12,10.12,14.33],LT:[1,8.5,11]};
 const _d=new Date();
 const DEF={title:'사 진 대 지',project:'',pnum:true,hT:true,hP:true,
-  cover:{on:false,title:'사 진 대 지',tS:32,pre:'공사명 :',pS:20,sub:'',sS:15,date:`${_d.getFullYear()}년 ${_d.getMonth()+1}월`,dS:16,com:'',cS:20,gap:3,font:'',html:null},showLabel:false,lv:2,paper:'A4',font:'pre',orient:'p',rows:3,cols:2,desc:'below',fit:'contain',fnDesc:false,
+  cover:{on:false,title:'사 진 대 지',tS:32,pre:'공사명 :',pS:20,sub:'',sS:15,date:`${_d.getFullYear()}년 ${_d.getMonth()+1}월`,dS:16,com:'더레체',cS:20,g1:1,g2:11,g3:6,font:'',html:null},showLabel:false,lv:2,paper:'A4',font:'pre',orient:'p',rows:3,cols:2,desc:'below',fit:'contain',fnDesc:false,
   fields:[{k:'n',label:'파일명',on:true,opts:[]},{k:'a',label:'공종',on:false,opts:['토공사','철근공사','거푸집공사','콘크리트 타설','조적공사','방수공사','미장공사','타일공사','도장공사','전기공사','설비공사','안전교육']},
     {k:'b',label:'위치',on:false,opts:[]},{k:'c',label:'내용',on:false,opts:['작업 전','작업 중','작업 후','검측','자재 반입']},{k:'d',label:'일자',on:false,opts:[]},{k:'e',label:'비고',on:false,opts:[]}],photos:[]};
 function fixS(){
@@ -688,7 +689,7 @@ const A=$('aside');
 A.addEventListener('focusin',e=>{pend=e.target.matches('.in')?JSON.stringify(S):null});
 A.addEventListener('input',e=>{const t=e.target;if(t.matches('.in'))flushPend();
   if(t.dataset.s&&t.type!=='checkbox'){S[t.dataset.s]=t.value;$$(`[data-s="${t.dataset.s}"]`).forEach(el=>{if(el!==t)el.value=t.value});render();save()}
-  if(t.dataset.c&&t.type!=='checkbox'){const k=t.dataset.c;S.cover[k]=/S$|^gap$/.test(k)?+t.value:t.value;render();save()}
+  if(t.dataset.c&&t.type!=='checkbox'){const k=t.dataset.c;S.cover[k]=/S$|^g\d$/.test(k)?+t.value:t.value;render();save()}
   if(t.dataset.fx!=null){const f=S.fields[+t.dataset.fx];f.opts=t.value.split('\n').map(s=>s.trim()).filter(Boolean);
     const bt=A.querySelector(`[data-ft="${t.dataset.fx}"]`);if(bt)bt.textContent='목록 '+f.opts.length;bulkList();save()}
   if(t.dataset.fl!=null){S.fields[+t.dataset.fl].label=t.value;$('#bulkK').options[+t.dataset.fl].textContent=t.value;render();save()}});
