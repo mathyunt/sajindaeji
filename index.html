@@ -37,6 +37,7 @@ button,input,select{font:inherit;color:inherit}
   <h1>사진대지<small id="stat">사진 0장 · 1쪽</small></h1>
   <button class="b" id="undo" disabled>되돌리기</button>
   <button class="b" id="redo" disabled>다시 실행</button>
+  <button class="b" id="btnList">사진 목록</button>
   <button class="b" id="btnAdd">사진 추가</button>
   <button class="b" id="btnPdf">PDF 저장</button>
   <button class="b p" id="btnXls">엑셀 저장</button>
@@ -234,6 +235,31 @@ main{padding:16px max(2vw,12px) 120px}
   </div>
   <div class="mdf"><button class="b" data-m="reset">처음 상태로</button><span style="flex:1"></span><button class="b" data-m="cancel">취소</button><button class="b p" data-m="ok">적용</button></div>
 </div></div>
+<style>
+.dr{position:fixed;top:62px;right:0;bottom:0;width:min(440px,100%);z-index:45;background:var(--pn);border-left:1px solid var(--ln);box-shadow:-10px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column}
+.dr[hidden]{display:none}
+.drh{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--ln)}.drh span{color:var(--mut);font-size:13px}
+.drt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--ln)}.drt .b{min-height:36px;padding:0 10px;font-size:13.5px}
+.dl{list-style:none;margin:0;padding:6px 8px;overflow:auto;flex:1}
+.di{display:flex;gap:8px;align-items:center;padding:6px;border-radius:8px;border:1px solid transparent;cursor:pointer;position:relative}
+.di:hover{background:var(--ac2)}.di.on{border-color:var(--ac);background:var(--ac2)}
+.di input{width:18px;height:18px;accent-color:var(--ac);flex:none}
+.di canvas{flex:none;width:72px;height:54px;background:#fff;border:1px solid var(--ln);border-radius:4px}
+.dm{flex:1;min-width:0;line-height:1.35}.dm div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dm small{color:var(--mut);font-size:12px}
+.di .ib{flex:none;width:34px;height:34px;border:1px solid var(--ln);border-radius:6px;background:var(--pn);cursor:pointer;font-size:12px}
+.di .ib.x{width:auto;padding:0 8px;color:var(--ac)}
+.di.ia::before,.di.iz::after{content:"";position:absolute;left:4px;right:4px;height:3px;border-radius:2px;background:var(--ac)}
+.di.ia::before{top:-2px}.di.iz::after{bottom:-2px}
+.di.dg{opacity:.4}
+.dr .note{padding:0 14px 12px}
+</style>
+<div class="dr" id="dr" hidden role="dialog" aria-label="사진 목록">
+  <div class="drh"><b>사진 목록</b><span id="drN"></span><span style="flex:1"></span><button class="b" id="drClose">닫기</button></div>
+  <div class="drt"><label class="chk" style="min-height:36px"><input type="checkbox" id="drAll"> 전체 선택</label>
+    <button class="b" id="drTop">맨 앞으로</button><button class="b" id="drBot">맨 뒤로</button><button class="b" id="drDel">선택 삭제</button></div>
+  <ol class="dl" id="dl"></ol>
+  <p class="note">끌어서 순서를 바꾸거나 ▲▼로 옮겨요. 항목을 누르면 사진대지의 그 사진으로 이동해요. Ctrl(⌘)·Shift로 여러 장 고를 수 있어요.</p>
+</div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fAdd" accept="image/*" multiple hidden>
 <input type="file" id="fRep" accept="image/*" hidden>
@@ -376,7 +402,7 @@ function render(){
   $('#etb').hidden=!editing;$('#cvSet').hidden=!S.cover.on;$('#cvReset2').hidden=S.cover.html==null;
   $('#cvEdit2').textContent=editing?'편집 끝내기':'표지 편집';
   $('#cvNote').textContent=S.cover.html!=null?'표지를 직접 편집한 상태라 위 칸을 바꿔도 표지에는 반영되지 않아요. 반영하려면 "설정값으로 다시 만들기"를 누르세요(직접 고친 내용은 사라져요).':'표지 편집을 누르면 한글 문서처럼 표지에서 바로 글자를 고치고 줄을 띄울 수 있어요.';
-  SEL=new Set([...SEL].filter(id=>S.photos.some(p=>p.id===id)));paintSel();
+  SEL=new Set([...SEL].filter(id=>S.photos.some(p=>p.id===id)));paintSel();renderList();
   $$('canvas[data-c]').forEach(async cv=>{
     const p=S.photos[+cv.dataset.c];const box=cv.parentElement;const w=parseFloat(box.style.width),hh=parseFloat(box.style.height);
     cv.width=Math.round(w*2);cv.height=Math.round(hh*2);const img=await getImg(p.id);if(!img)return;
@@ -433,6 +459,8 @@ const selIdx=()=>S.photos.map((p,i)=>SEL.has(p.id)?i:-1).filter(i=>i>=0);
 function paintSel(){$$('.ph[data-i]').forEach(ph=>{const p=S.photos[+ph.dataset.i];ph.classList.toggle('sel',!!p&&SEL.has(p.id))});
   const n=SEL.size;$('#tb').classList.toggle('on',n>0);$('#tbN').textContent=n>1?`${n}장 선택`:'';
   $('#tb [data-a=rep]').hidden=n!==1;$('#tb [data-a=edit]').hidden=n!==1;$('#tb [data-a=multi]').classList.toggle('p',multi);
+  if(!$('#dr').hidden){$$('#dl .di').forEach(li=>{const p=S.photos[+li.dataset.i],on=!!p&&SEL.has(p.id);li.classList.toggle('on',on);li.querySelector('input').checked=on});
+    $('#drAll').checked=n>0&&n===S.photos.length;['#drTop','#drBot','#drDel'].forEach(s=>$(s).disabled=!n)}
   const fs=new Set(S.photos.filter(p=>SEL.has(p.id)).map(fitOf));['contain','cover'].forEach(f=>$(`#tb [data-a=${f}]`).classList.toggle('on',fs.size===1&&fs.has(f)))}
 function moveTo(ids,ins){const rest=S.photos.filter(p=>!ids.has(p.id)),moving=S.photos.filter(p=>ids.has(p.id));
   let before=0;S.photos.forEach((p,i)=>{if(i<ins&&ids.has(p.id))before++});rest.splice(Math.min(ins-before,rest.length),0,...moving);
@@ -507,6 +535,37 @@ function tbAct(a){if(!SEL.size&&a!=='multi')return;const ix=selIdx(),ps=ix.map(i
   if(a==='del'){S.photos=S.photos.filter(p=>!SEL.has(p.id));toast(`${ps.length}장 삭제했어요 · 되돌리기로 살릴 수 있어요`);SEL.clear();multi=false}
   render();save()}
 $('#tb').onclick=e=>{const a=e.target.dataset.a;if(a)tbAct(a)};
+
+/* ---------- 사진 목록 ---------- */
+function renderList(){if($('#dr').hidden)return;const G=geo(),cnt=S.photos.length;$('#drN').textContent=`${cnt}장`;
+  $('#dl').innerHTML=cnt?S.photos.map((p,i)=>`<li class="di" draggable="true" data-i="${i}"><input type="checkbox" aria-label="${i+1}번 선택"><canvas data-t="${i}" width="144" height="108"></canvas>
+    <div class="dm"><div><b>${i+1}</b> · ${esc(p.vals.n||p.name||'')}</div><small>${Math.floor(i/G.per)+1}쪽 ${i%G.per+1}번째 칸${p.vals.d?` · ${esc(p.vals.d)}`:''}</small></div>
+    <button class="ib" data-u aria-label="앞으로">▲</button><button class="ib" data-d aria-label="뒤로">▼</button><button class="ib x" data-x>삭제</button></li>`).join(''):'<li class="note" style="padding:20px 6px">아직 넣은 사진이 없어요.</li>';
+  $$('#dl canvas[data-t]').forEach(async cv=>{const p=S.photos[+cv.dataset.t],img=p&&await getImg(p.id);if(!img)return;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,144,108);drawPhoto(x,p,img,{x:0,y:0,w:144,h:108},'contain')});
+  paintSel()}
+$('#btnList').onclick=()=>{const d=$('#dr');d.hidden=!d.hidden;renderList()};
+$('#drClose').onclick=()=>{$('#dr').hidden=true};
+$('#drAll').onchange=e=>{SEL=e.target.checked?new Set(S.photos.map(p=>p.id)):new Set();paintSel()};
+$('#drTop').onclick=()=>{if(SEL.size&&moveTo(new Set(SEL),0)){render();save()}};
+$('#drBot').onclick=()=>{if(SEL.size&&moveTo(new Set(SEL),S.photos.length)){render();save()}};
+$('#drDel').onclick=()=>tbAct('del');
+let lastL=null;
+$('#dl').addEventListener('click',e=>{const li=e.target.closest('.di');if(!li)return;const i=+li.dataset.i,p=S.photos[i];if(!p)return;
+  if(e.target.matches('[data-u],[data-d]')){const j=i+(e.target.matches('[data-u]')?-1:1);if(j<0||j>=S.photos.length)return;snap();[S.photos[i],S.photos[j]]=[S.photos[j],S.photos[i]];render();save();return}
+  if(e.target.matches('[data-x]')){snap();S.photos.splice(i,1);SEL.delete(p.id);render();save();toast('삭제했어요 · 되돌리기로 살릴 수 있어요');return}
+  if(e.target.matches('input')){SEL.has(p.id)?SEL.delete(p.id):SEL.add(p.id);lastL=i;paintSel();return}
+  if(e.shiftKey&&lastL!=null){const[a,b]=[Math.min(lastL,i),Math.max(lastL,i)];for(let k=a;k<=b;k++)SEL.add(S.photos[k].id)}
+  else if(e.ctrlKey||e.metaKey){SEL.has(p.id)?SEL.delete(p.id):SEL.add(p.id)}
+  else{SEL=new Set([p.id]);const ph=$(`.ph[data-i="${i}"]`);if(ph)ph.closest('.sl').scrollIntoView({block:'center',behavior:'smooth'});if(innerWidth<700)$('#dr').hidden=true}
+  lastL=i;paintSel()});
+let lDrag=null;
+const clrL=()=>$$('#dl .ia,#dl .iz').forEach(x=>x.classList.remove('ia','iz'));
+$('#dl').addEventListener('dragstart',e=>{const li=e.target.closest('.di');if(!li)return;const p=S.photos[+li.dataset.i];if(!SEL.has(p.id)){SEL=new Set([p.id]);paintSel()}
+  lDrag=new Set(SEL);e.dataTransfer.setData('text/plain','');e.dataTransfer.effectAllowed='move';setTimeout(()=>$$('#dl .di.on').forEach(x=>x.classList.add('dg')),0)});
+$('#dl').addEventListener('dragover',e=>{if(!lDrag)return;const li=e.target.closest('.di');clrL();if(!li)return;e.preventDefault();const rc=li.getBoundingClientRect();li.classList.add(e.clientY>rc.top+rc.height/2?'iz':'ia')});
+$('#dl').addEventListener('drop',e=>{if(!lDrag)return;const li=e.target.closest('.di');e.preventDefault();if(li){const rc=li.getBoundingClientRect(),ins=+li.dataset.i+(e.clientY>rc.top+rc.height/2?1:0);
+  if(moveTo(lDrag,ins)){SEL.clear();render();save()}}clrL();lDrag=null});
+$('#dl').addEventListener('dragend',()=>{lDrag=null;clrL();$$('#dl .dg').forEach(x=>x.classList.remove('dg'))});
 
 /* ---------- 사진 편집 창 ---------- */
 let E=null;const FULL={x:0,y:0,w:1,h:1};
