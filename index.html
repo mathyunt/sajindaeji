@@ -185,7 +185,7 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 .etb small{flex-basis:100%;color:var(--mut);font-size:12.5px}
 </style>
 <main id="main">
-  <div class="drop" id="drop">사진을 여기로 끌어 놓거나 <button id="btnAdd2">사진 고르기</button> · 사진을 누르면 회전·이동·교체·삭제 · Ctrl(⌘)을 누르고 누르면 여러 장 선택 · 사진 사이로 끌어 넣기</div>
+  <div class="drop" id="drop"><span class="dk">사진을 여기로 끌어 놓거나 </span><button id="btnAdd2">사진 고르기</button><span class="dk"> · 사진을 누르면 회전·이동·교체·삭제 · Ctrl(⌘)을 누르고 누르면 여러 장 선택 · 사진 사이로 끌어 넣기</span><span class="mo">사진을 누르면 편집 도구가 나오고, 길게 누른 채 끌면 순서를 바꿔요</span></div>
   <div class="etb" id="etb" hidden>
     <select class="in" id="eFont" title="글꼴" style="width:150px"></select>
     <select class="in" id="eSz" title="글자 크기"><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option><option value="28">28</option><option value="32">32</option><option value="36">36</option><option value="40">40</option><option value="44">44</option><option value="48">48</option><option value="56">56</option><option value="64">64</option></select>
@@ -327,6 +327,32 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
     <div class="pvc"><div class="pvs" id="pvs"></div>
     <button class="pvn l" id="pvPrev" aria-label="이전 쪽">◀</button><button class="pvn r" id="pvNext" aria-label="다음 쪽">▶</button></div></div>
 </div>
+<style>
+.tg{position:fixed;z-index:70;pointer-events:none;transform:translate(-50%,-115%);background:var(--pn);border:2px solid var(--ac);border-radius:10px;padding:4px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;max-width:160px}
+.tg canvas{display:block;width:96px;height:72px;border-radius:6px}.tg span{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg b{position:absolute;top:-10px;right:-10px;background:var(--ac);color:#fff;border-radius:12px;padding:1px 8px;font-size:12px}
+.ph,.di{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.mo,.mact{display:none}body.tdrag .tb{display:none!important}
+.gh2{flex:1;min-height:44px;border:2px dashed var(--ln);border-radius:10px;background:transparent;color:var(--mut);font:inherit;font-size:14px;cursor:pointer}
+@media(max-width:600px){
+  .top{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px}
+  .top h1{grid-column:1/-1;font-size:18px}.top .b{min-height:40px;padding:0 4px;font-size:13.5px}
+  aside{padding:0 12px 4px}aside summary{padding:12px 0}
+  main{padding:12px 10px 150px}
+  .drop{padding:10px;margin-bottom:12px;font-size:13.5px}.drop .dk{display:none}.drop .mo{display:block;margin-top:6px;font-size:12.5px}
+  .drop button{display:inline-block;width:100%;min-height:44px;border:1.5px solid var(--ac);border-radius:10px;text-decoration:none;font-size:15px}
+  .gh,.gh.sp{display:none}.prow{gap:0}
+  .mact{display:flex;gap:8px;width:100%;margin-top:4px}
+  .vz{display:none}
+  .pvb{right:12px;bottom:12px;min-height:44px}
+  .tb{left:0;right:0;bottom:0;transform:none;max-width:none;border-radius:16px 16px 0 0;display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+  .tb.on{display:grid}.tb .b{min-height:44px;padding:0 2px;font-size:13px}.tb #tbN{grid-column:1/-1;text-align:center;padding:0}.tb #tbN:empty{display:none}
+  .tb.on~.pvb{display:none}
+  .dr{top:0;width:100%}
+  .etb{top:0}
+  .toast{top:12px}
+}
+</style>
 <div class="toast" id="toast"></div>
 <input type="file" id="fAdd" accept="image/*" multiple hidden>
 <input type="file" id="fRep" accept="image/*" hidden>
@@ -449,7 +475,7 @@ function render(){
   if(S.cover.on)h+=`<div class="prow">${SP}<div>    <div class="pw"><div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(cfc())}"><div class="cov" style="left:${G.M}px;top:${G.M}px;width:${G.W-2*G.M}px;height:${G.H-2*G.M}px">
     <div class="ced${editing?' ed':''}" id="ced" ${editing?'contenteditable="true" spellcheck="false"':'title="두 번 누르면 편집"'}>${coverHtml()}</div></div></div></div><div class="pl">표지</div><div class="cvbar"><button class="b${editing?' p':''}" id="cvEdit">${editing?'편집 끝내기':'표지 편집'}</button>${S.cover.html!=null?'<button class="b" id="cvReset">설정값으로 다시 만들기</button>':''}</div></div>${GF}</div>`;
   for(let pi=0;pi<N;pi++){
-    h+=`<div class="prow">${pi===0?(S.cover.on?GF:'<button class="gh" id="ghCover"><span>+</span>표지 넣기</button>'):SP}<div><div class="pw"><div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(fc())}">
+    h+=`<div class="prow">${pi===0?(S.cover.on?GF:'<button class="gh" data-g="cover"><span>+</span>표지 넣기</button>'):SP}<div><div class="pw"><div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(fc())}">
     ${S.hT?`<div class="ttl" style="left:${G.M}px;top:${G.M}px;width:${G.W-2*G.M}px">${esc(S.title)}</div>`:''}
     ${S.hP?`<div class="inf" style="left:${G.M}px;top:${G.M+(S.hT?46:0)}px;width:${G.W-2*G.M}px">공사명 : ${esc(S.project)}</div>`:''}
     ${S.pnum?`<div class="pn" style="left:${G.M}px;width:${G.W-2*G.M}px;top:${G.H-G.M-20}px">${pi+1} / ${N}</div>`:''}`;
@@ -467,6 +493,7 @@ function render(){
     });
     h+=`</div></div><div class="pl">${pi+1}쪽${pi<LD?' · <button class="lk" data-g="delfront">빈 쪽 삭제</button>':(pi===N-1&&pi-LD>0&&pi-LD>=needPages(G)?' · <button class="lk" data-g="delend">빈 쪽 삭제</button>':'')}</div></div>${pi===N-1?'<button class="gh" data-g="end"><span>+</span>페이지 추가</button>':SP}</div>`;
   }
+  h+=`<div class="mact">${S.cover.on?'<button class="gh2" data-g="front">+ 앞에 페이지 추가</button>':'<button class="gh2" data-g="cover">+ 표지 넣기</button>'}<button class="gh2" data-g="end">+ 페이지 추가</button></div>`;
   $('#pages').innerHTML=h;zoom();
   $('#stat').textContent=`사진 ${cnt}장 · ${S.cover.on?'표지 + ':''}${N}쪽`;
   $('#etb').hidden=!editing;$('#cvSet').hidden=!S.cover.on;$('#cvReset2').hidden=S.cover.html==null;
@@ -479,8 +506,8 @@ function render(){
     drawPhoto(cv.getContext('2d'),p,img,{x:6,y:6,w:cv.width-12,h:cv.height-12},fitOf(p));
   });
 }
-let VZ={mode:'page',z:1,two:false};const VZS=[.25,.33,.5,.67,.75,.9,1,1.25,1.5,2];
-function vzCalc(){const G=geo(),gw=innerWidth<=600?64:120,w=$('#pages').clientWidth-2*(gw+16),c=VZ.two?2:1,fw=Math.min(1,(w-4-(c-1)*18)/c/G.W),pt=$('#pages').getBoundingClientRect().top+scrollY,fp=Math.min(fw,(innerHeight-Math.min(pt,240)-34)/G.H);
+let VZ={mode:innerWidth<=600?'width':'page',z:1,two:false};const VZS=[.25,.33,.5,.67,.75,.9,1,1.25,1.5,2];
+function vzCalc(){const G=geo(),mob=innerWidth<=600,w=$('#pages').clientWidth-(mob?0:2*(120+16)),c=VZ.two?2:1,fw=Math.min(1,(w-4-(c-1)*18)/c/G.W),pt=$('#pages').getBoundingClientRect().top+scrollY,fp=Math.min(fw,(innerHeight-Math.min(pt,240)-34)/G.H);
   return VZ.mode==='width'?fw:VZ.mode==='page'?fp:VZ.z}
 function zoom(){const z=vzCalc();document.documentElement.style.setProperty('--z',z.toFixed(4));document.documentElement.style.setProperty('--ph',geo().H+'px');$('#pages').classList.toggle('two',VZ.two);
   const zp=Math.round(z*100);$('#vzR').value=zp;if(document.activeElement!==$('#vzI'))$('#vzI').value=zp;$('#vzFit').classList.toggle('on',VZ.mode==='page');$('#vzTwo').classList.toggle('on',VZ.two);
@@ -563,6 +590,32 @@ $('#pages').addEventListener('drop',e=>{const t=insFrom(e);clearMarks();if(!t)re
   if(isFiles(e)){e.stopPropagation();$('#drop').classList.remove('hot');addFiles(e.dataTransfer.files,null,t.ins);return}
   if(dragIds&&moveTo(dragIds,t.ins)){render();save()}dragIds=null});
 $('#pages').addEventListener('dragend',()=>{dragIds=null;clearMarks();$$('.sl.dg').forEach(x=>x.classList.remove('dg'))});
+
+/* 휴대폰: 길게 눌러 끌기 */
+let noClick=0;document.addEventListener('click',e=>{if(Date.now()<noClick){e.stopPropagation();e.preventDefault()}},true);
+function touchDrag(root,o){let T=null;
+  root.addEventListener('touchstart',e=>{if(e.touches.length>1||T)return;const it=o.can(e.target);if(!it)return;const t=e.touches[0];
+    T={it,x:t.clientX,y:t.clientY,on:false,last:null};T.tm=setTimeout(()=>{if(!T)return;T.on=true;document.body.classList.add('tdrag');T.g=o.begin(it);T.g.classList.add('tg');document.body.appendChild(T.g);
+      T.g.style.left=T.x+'px';T.g.style.top=T.y+'px';try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}},380)},{passive:true});
+  root.addEventListener('touchmove',e=>{if(!T)return;const t=e.touches[0];
+    if(!T.on){if(Math.hypot(t.clientX-T.x,t.clientY-T.y)>10){clearTimeout(T.tm);T=null}return}
+    e.preventDefault();T.g.style.left=t.clientX+'px';T.g.style.top=t.clientY+'px';
+    const el=document.elementFromPoint(t.clientX,t.clientY);T.last=o.over(el,t);
+    const sc=o.scroller||null;if(t.clientY<110)(sc||window).scrollBy(0,-16);else if(t.clientY>innerHeight-90)(sc||window).scrollBy(0,16)},{passive:false});
+  const fin=ok=>{if(!T)return;clearTimeout(T.tm);if(T.on){noClick=Date.now()+450;document.body.classList.remove('tdrag');T.g.remove();o.clear();if(ok&&T.last!=null)o.drop(T.last)}T=null};
+  root.addEventListener('touchend',()=>fin(true));root.addEventListener('touchcancel',()=>fin(false));
+  root.addEventListener('contextmenu',e=>{if(T)e.preventDefault()})}
+function ghostOf(n,label,cvSrc){const g=document.createElement('div');if(cvSrc){const c=document.createElement('canvas');c.width=96;c.height=72;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,96,72);try{x.drawImage(cvSrc,0,0,96,72)}catch(_){}g.appendChild(c)}
+  if(label){const s=document.createElement('span');s.textContent=label;g.appendChild(s)}if(n>1){const b=document.createElement('b');b.textContent=n+'장';g.appendChild(b)}return g}
+let tIds=null;
+touchDrag($('#pages'),{
+  can:t=>{const ph=t.closest&&t.closest('.ph');return ph&&S.photos[+ph.dataset.i]&&!editing?ph:null},
+  begin:ph=>{const p=S.photos[+ph.dataset.i];if(!SEL.has(p.id)){SEL=new Set([p.id]);paintSel()}tIds=new Set(SEL);
+    $$('.ph.sel').forEach(x=>x.parentElement.classList.add('dg'));return ghostOf(tIds.size,'',ph.querySelector('canvas'))},
+  over:(el,t)=>{clearMarks();if(!el)return null;const r=insFrom({target:el,clientX:t.clientX});if(!r)return null;r.sl.classList.add(r.side);return r.ins},
+  clear:()=>{clearMarks();$$('.sl.dg').forEach(x=>x.classList.remove('dg'))},
+  drop:ins=>{if(tIds&&moveTo(tIds,ins)){render();save();toast('순서를 바꿨어요')}tIds=null}});
 
 /* 칸 누르기 / 설명 입력 */
 $('#pages').addEventListener('click',e=>{const ph=e.target.closest('.ph');if(!ph)return;const i=+ph.dataset.i,p=S.photos[i];
@@ -685,7 +738,14 @@ $('#dl').addEventListener('click',e=>{const li=e.target.closest('.di');if(!li)re
   else if(e.ctrlKey||e.metaKey){SEL.has(p.id)?SEL.delete(p.id):SEL.add(p.id)}
   else{SEL=new Set([p.id]);const ph=$(`.ph[data-i="${i}"]`);if(ph)ph.closest('.sl').scrollIntoView({block:'center',behavior:'smooth'});if(innerWidth<700)$('#dr').hidden=true}
   lastL=i;paintSel()});
-let lDrag=null;
+let lDrag=null,ltIds=null;
+touchDrag($('#dl'),{scroller:$('#dl'),
+  can:t=>{if(t.closest&&t.closest('button,input'))return null;const li=t.closest&&t.closest('.di');return li&&S.photos[+li.dataset.i]?li:null},
+  begin:li=>{const p=S.photos[+li.dataset.i];if(!SEL.has(p.id)){SEL=new Set([p.id]);paintSel()}ltIds=new Set(SEL);$$('#dl .di.on').forEach(x=>x.classList.add('dg'));
+    return ghostOf(ltIds.size,p.vals.n||p.name||'',li.querySelector('canvas'))},
+  over:(el,t)=>{clrL();const li=el&&el.closest&&el.closest('.di');if(!li)return null;const rc=li.getBoundingClientRect(),af=t.clientY>rc.top+rc.height/2;li.classList.add(af?'iz':'ia');return +li.dataset.i+(af?1:0)},
+  clear:()=>{clrL();$$('#dl .dg').forEach(x=>x.classList.remove('dg'))},
+  drop:ins=>{if(ltIds&&moveTo(ltIds,ins)){SEL.clear();render();save();toast('순서를 바꿨어요')}ltIds=null}});
 const clrL=()=>$$('#dl .ia,#dl .iz').forEach(x=>x.classList.remove('ia','iz'));
 $('#dl').addEventListener('dragstart',e=>{const li=e.target.closest('.di');if(!li)return;const p=S.photos[+li.dataset.i];if(!SEL.has(p.id)){SEL=new Set([p.id]);paintSel()}
   lDrag=new Set(SEL);e.dataTransfer.setData('text/plain','');e.dataTransfer.effectAllowed='move';setTimeout(()=>$$('#dl .di.on').forEach(x=>x.classList.add('dg')),0)});
@@ -748,7 +808,7 @@ addEventListener('resize',()=>{if(E)drawStage();if(PV&&PV.z==null){clearTimeout(
 
 function coverHdr(on){if(on){S.hdrPrev={hT:S.hT,hP:S.hP};S.hT=false;S.hP=false;S.pnum=true}else if(S.hdrPrev){S.hT=S.hdrPrev.hT;S.hP=S.hdrPrev.hP;delete S.hdrPrev}}
 $('#pages').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
-  if(id==='ghCover'){snap();S.cover.on=true;coverHdr(true);syncUI();render();save();toast('표지를 넣었어요 · 설정의 표지 칸이나 "표지 편집"으로 내용을 고쳐요')}
+  if(e.target.closest('[data-g="cover"]')){snap();S.cover.on=true;coverHdr(true);syncUI();render();save();toast('표지를 넣었어요 · 설정의 표지 칸이나 "표지 편집"으로 내용을 고쳐요')}
   const g=e.target.closest('[data-g]')?.dataset.g;if(!g)return;snap();const G=geo();
   if(g==='end'){S.minPages=bodyPages(G)+1;render();save();setTimeout(()=>{const p=$$('.prow');p[p.length-1]?.scrollIntoView({block:'center',behavior:'smooth'})},30);toast('맨 뒤에 빈 쪽을 넣었어요')}
   if(g==='front'){S.lead=(S.lead||0)+1;render();save();toast(`${S.cover.on?'표지 다음':'맨 앞'}에 빈 쪽을 넣었어요`)}
