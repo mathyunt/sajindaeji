@@ -142,6 +142,7 @@ aside details[open]>summary::after{content:"접기"}
   <div class="bs" style="margin-bottom:8px"><button class="b p" id="xlIn">엑셀 사진대지 불러오기</button></div>
   <p class="note" style="margin:0 0 10px">예전에 엑셀(.xlsx)로 만든 사진대지를 고르면 사진과 공종·위치·내용 같은 글자를 찾아 이 양식에 넣어요.</p>
   <div class="bs"><button class="b" id="bkS">백업 파일 저장</button><button class="b" id="bkL">백업 불러오기</button><button class="b" id="newP">새로 만들기</button></div>
+  <div class="bs" style="margin-top:8px"><button class="b" id="rsSet" data-cf="설정을 처음 상태로 되돌릴까요? 한 번 더 누르세요">설정 초기화</button><button class="b" id="delAll" data-cf="사진을 모두 지울까요? 한 번 더 누르세요">사진 전체 삭제</button><button class="b" id="delXl" data-cf="엑셀에서 불러온 사진을 지울까요? 한 번 더 누르세요" hidden>엑셀에서 불러온 사진 삭제</button></div>
   <p class="note">작업은 이 브라우저에 자동 저장되고 사진은 어디에도 올라가지 않아요. 다른 기기로 옮기려면 백업 파일을 쓰세요.</p>
 </div>
 </details>
@@ -319,6 +320,7 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 .vzc b{text-align:center;font-size:13px;padding:2px 0}
 .vzc input[type=range]{width:100%;margin:4px 0;accent-color:var(--ac)}
 .vzi{display:flex;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600}
+.vzr{display:flex;align-items:center;justify-content:space-between;gap:2px}.vzr button{min-width:30px!important;padding:0!important;font-size:17px!important}.vzi input{width:44px!important}
 .vzi input{width:52px;min-height:30px;border:1px solid var(--ln);border-radius:6px;background:transparent;text-align:center;font:inherit;font-size:14px;-moz-appearance:textfield}
 .vzi input::-webkit-inner-spin-button,.vzi input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.vzc hr{border:0;border-top:1px solid var(--ln);margin:3px 2px}
 .vzn{text-align:center;line-height:1.35;border-radius:12px;padding:6px 8px}
@@ -326,10 +328,8 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 </style>
 <div class="vz" aria-label="보기 설정">
   <div class="vzn" id="vzN">전체 1쪽</div>
-  <div class="vzc"><button id="vzTwo" title="두 장씩 나란히 보기">2쪽 보기</button><button id="vzFit" title="A4 한 장이 화면에 다 보이게">화면에 맞춤</button><hr><button id="vzIn" aria-label="확대">+ 확대</button>
-    <input type="range" id="vzR" min="25" max="200" step="1" aria-label="배율">
-    <label class="vzi"><input type="number" id="vzI" min="25" max="200" step="1" inputmode="numeric" aria-label="배율 직접 입력">%</label>
-    <button id="vzOut" aria-label="축소">− 축소</button></div>
+  <div class="vzc"><button id="vzTwo" title="두 장씩 나란히 보기">2쪽 보기</button><button id="vzFit" title="A4 한 장이 화면에 다 보이게">화면에 맞춤</button><hr><input type="range" id="vzR" min="25" max="200" step="1" aria-label="배율">
+    <div class="vzr"><button id="vzOut" aria-label="축소" title="축소">−</button><label class="vzi"><input type="number" id="vzI" min="25" max="200" step="1" inputmode="numeric" aria-label="배율 직접 입력">%</label><button id="vzIn" aria-label="확대" title="확대">+</button></div></div>
 </div>
 <button class="pvb" id="pvOpen">미리보기</button>
 <div class="pv" id="pv" hidden role="dialog" aria-label="미리보기">
@@ -525,6 +525,7 @@ function render(){
   }
   h+=`<div class="mact">${S.cover.on?'<button class="gh2" data-g="front">+ 앞에 페이지 추가</button>':'<button class="gh2" data-g="cover">+ 표지 넣기</button>'}<button class="gh2" data-g="end">+ 페이지 추가</button></div>`;
   $('#pages').innerHTML=h;zoom();alignRows($('#pages'));
+  $('#delXl').hidden=!S.photos.some(p=>p.src==='xl');
   $('#stat').textContent=`사진 ${cnt}장 · ${S.cover.on?'표지 + ':''}${N}쪽`;
   $('#etb').hidden=!editing;$('#cvSet').hidden=!S.cover.on;$('#cvReset2').hidden=S.cover.html==null;
   $('#cvEdit2').textContent=editing?'편집 끝내기':'표지 편집';
@@ -1029,6 +1030,12 @@ touchDrag($("#flist"),{delay:0,
 function bulk(all){const k=$('#bulkK').value,v=$('#bulkV').value;if(!S.photos.length)return toast('먼저 사진을 넣어 주세요');
   snap();let n=0;S.photos.forEach(p=>{if(all||!p.vals[k]){setVal(p,k,v);if(k==='d')p.dEdit=true;n++}});render();save();toast(`${n}칸에 넣었어요`)}
 $('#bulkE').onclick=()=>bulk(false);$('#bulkA').onclick=()=>bulk(true);
+const cfT={};function confirm2(b,fn){const id=b.id,now=Date.now();if(!cfT[id]||now-cfT[id]>3000){cfT[id]=now;b._t=b._t||b.textContent;b.textContent=b.dataset.cf.includes('한 번 더')?'한 번 더 누르면 실행':b._t;b.classList.add('p');
+  setTimeout(()=>{if(cfT[id]===now){b.textContent=b._t;b.classList.remove('p');cfT[id]=0}},3000);toast(b.dataset.cf);return}cfT[id]=0;b.textContent=b._t;b.classList.remove('p');fn()}
+$('#rsSet').onclick=e=>confirm2(e.currentTarget,()=>{snap();const keep={photos:S.photos,minPages:S.minPages,lead:S.lead,project:S.project};S=JSON.parse(JSON.stringify(DEF));Object.assign(S,keep);
+  S.photos.forEach(p=>{p.fit=null;if(!p.dEdit&&p.date)setVal(p,'d',fmtDate(p.date))});openF.clear();syncUI();render();save();toast('설정을 처음 상태로 되돌렸어요 · 사진과 공사명은 그대로예요')});
+$('#delAll').onclick=e=>confirm2(e.currentTarget,()=>{if(!S.photos.length)return toast('지울 사진이 없어요');snap();const n=S.photos.length;S.photos=[];S.minPages=0;S.lead=0;SEL.clear();render();save();toast(`사진 ${n}장을 지웠어요 · 되돌리기로 살릴 수 있어요`)});
+$('#delXl').onclick=e=>confirm2(e.currentTarget,()=>{const n=S.photos.filter(p=>p.src==='xl').length;if(!n)return;snap();S.photos=S.photos.filter(p=>p.src!=='xl');SEL.clear();render();save();toast(`엑셀에서 불러온 사진 ${n}장을 지웠어요 · 되돌리기로 살릴 수 있어요`)});
 let newT=0;$('#newP').onclick=e=>{const b=e.target;
   if(Date.now()-newT>3000){newT=Date.now();b.textContent='한 번 더 누르면 비워요';setTimeout(()=>b.textContent='새로 만들기',3000);return}
   snap();S.photos=[];S.project='';S.minPages=0;S.lead=0;SEL.clear();syncUI();render();save();b.textContent='새로 만들기';newT=0;toast('비웠어요 · 되돌리기로 살릴 수 있어요')};
@@ -1226,7 +1233,7 @@ async function importXlsx(file){busy(true);toast('엑셀 사진대지를 읽는 
         if(ts.length===1&&key)return;rest.push([ts.ro??li,ts.join(' ')])});
       for(const[li,t]of rest){const pk=visF[li]&&visF[li].k;if(pk&&!vals[pk])vals[pk]=t;else if(!vals.n)vals.n=t;else if(!vals.c)vals.c=t;else vals.e=vals.e?vals.e+' / '+t:t}
       if(/^\d{5}(\.\d+)?$/.test(vals.d)){const dt=new Date(Date.UTC(1899,11,30)+Math.round(+vals.d)*864e5);vals.d=`${dt.getUTCFullYear()}.${pad(dt.getUTCMonth()+1)}.${pad(dt.getUTCDate())}`}
-      const dk=vals.d&&keyFromDate(vals.d),p={id,name:vals.n||`사진${k}`,date:dk||rd.key,rot:0,fit:null,vals,dEdit:!!vals.d&&!dk};
+      const dk=vals.d&&keyFromDate(vals.d),p={src:'xl',id,name:vals.n||`사진${k}`,date:dk||rd.key,rot:0,fit:null,vals,dEdit:!!vals.d&&!dk};
       if(dk)vals.d=fmtDate(dk);else if(!vals.d)vals.d=fmtDate(rd.key);
       Object.keys(vals).forEach(x=>{if(vals[x]&&x!=='d')used.add(x)});if(dk)used.add('d');add.push(p)}
     S.photos.push(...add);if(proj&&!S.project){const ov=coverVals();S.project=proj;syncCover(ov)}
