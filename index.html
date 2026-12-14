@@ -75,14 +75,14 @@ aside details[open]>summary::after{content:"접기"}
 .bs .b{min-height:36px;padding:0 10px;font-size:14px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.g2 .b{min-height:38px;font-size:14px;padding:0 6px}
 .fb{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--ln)}
-.frow2{display:flex;gap:6px;align-items:center;padding-left:26px;margin-top:4px;font-size:13px}.frow2 .chk{min-height:32px;gap:6px}.frow2 small{color:var(--mut);font-size:12px}
+.frow2{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding-left:26px;margin-top:4px;font-size:13px}.frow2 .lst{min-height:32px!important;padding:0 8px!important;font-size:12.5px!important}.frow2 .chk{min-height:32px;gap:6px}.frow2 small{color:var(--mut);font-size:12px}
 .hd{flex:none;width:28px;height:40px;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--mut);cursor:grab;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
 .hd:hover,.hd:focus-visible{color:var(--ink);background:var(--ac2)}.hd:active{cursor:grabbing}
 .fb{position:relative}.bkb{margin:6px 0 0 36px;padding:8px;border-radius:8px;background:var(--ac2)}.bkb .in{margin-bottom:6px;background:var(--pn)}.bkb .b{min-height:34px;font-size:13px;padding:0 10px}.fb.fdg{opacity:.4}.frow2{padding-left:36px}.frow2 .chk{white-space:nowrap}
 .fb.fa::before,.fb.fz::after{content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--ac)}.fb.fa::before{top:-6px}.fb.fz::after{bottom:-2px}
 .r2{display:flex;gap:6px}.r2 small{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}.r2 .in{flex:1}.r2 .sz{flex:0 0 78px;padding:8px 4px}.fb .lst{min-height:36px;padding:0 10px;font-size:13px;flex:none}
 .ta{width:100%;min-height:110px;margin-top:6px;resize:vertical;line-height:1.5}
-.pk{position:fixed;z-index:35;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow:auto;padding:4px;display:none}
+.pk{position:fixed;z-index:38;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow:auto;padding:4px;display:none}
 .pk.on{display:block}.pk button{display:block;width:100%;text-align:left;min-height:36px;padding:0 10px;border:0;background:none;border-radius:6px;cursor:pointer;white-space:nowrap}
 .pk button:hover,.pk button:focus-visible{background:var(--ac2)}
 </style>
@@ -731,19 +731,19 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t.isContentEditable|
 /* 설명칸 목록 고르기 */
 const PK=document.createElement('div');PK.className='pk';document.body.appendChild(PK);let pkT=null;
 const hidePk=()=>{PK.classList.remove('on');pkT=null};
-function showPk(v){const f=S.fields.find(x=>x.k===v.dataset.k),o=(f&&f.opts)||[],q=v.textContent.trim();
-  const list=!q||o.includes(q)?o:o.filter(s=>s.includes(q));if(!list.length){hidePk();return}
+function showPk(v,all){const f=S.fields.find(x=>x.k===v.dataset.k),o=(f&&f.opts)||[],q=v.textContent.trim();
+  const list=all||!q||o.includes(q)?o:o.filter(s=>s.includes(q));if(!list.length){hidePk();return}
   PK.innerHTML=list.map(s=>`<button type="button" data-o="${esc(s)}">${esc(s)}</button>`).join('');
   const rc=v.getBoundingClientRect(),hh=Math.min(240,list.length*36+10);PK.style.minWidth=Math.max(140,rc.width)+'px';
   PK.style.left=Math.max(8,Math.min(rc.left,innerWidth-Math.max(160,rc.width)-8))+'px';
   PK.style.top=(rc.bottom+4+hh>innerHeight?Math.max(8,rc.top-4-hh):rc.bottom+4)+'px';PK.classList.add('on');pkT=v}
-$('#pages').addEventListener('focusin',e=>{if(e.target.classList.contains('vl'))showPk(e.target)});
+$('#pages').addEventListener('focusin',e=>{if(e.target.classList.contains('vl'))setTimeout(()=>{if(document.activeElement===e.target)showPk(e.target,true)},30)});
 $('#pages').addEventListener('input',e=>{if(e.target.classList.contains('vl'))showPk(e.target)});
 $('#pages').addEventListener('focusout',e=>{if(e.target.classList.contains('vl'))setTimeout(()=>{if(document.activeElement!==pkT)hidePk()},150)});
 PK.addEventListener('mousedown',e=>e.preventDefault());
 PK.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!pkT)return;flushPend();const v=pkT;v.textContent=b.dataset.o;
   const pp=S.photos[+v.dataset.i];setVal(pp,v.dataset.k,b.dataset.o);if(v.dataset.k==='d')pp.dEdit=true;save();hidePk();relayRow(v);v.blur()});
-addEventListener('scroll',()=>{if(pkT)hidePk()},true);addEventListener('resize',hidePk);
+addEventListener('scroll',e=>{if(!pkT||PK.contains(e.target))return;const v=pkT;if(!document.contains(v)){hidePk();return}const rc=v.getBoundingClientRect();if(rc.bottom<0||rc.top>innerHeight){hidePk();return}showPk(v,true)},true);addEventListener('resize',hidePk);
 
 /* 선택 사진 도구 */
 function tbAct(a){if(!SEL.size&&a!=='multi')return;const ix=selIdx(),ps=ix.map(i=>S.photos[i]);
@@ -973,7 +973,7 @@ function syncUI(){
   $$('#presets button').forEach(b=>b.classList.toggle('on',b.dataset.rc===`${S.rows}x${S.cols}`));
   $('#rows').value=S.rows;$('#cols').value=S.cols;
   $('#flist').innerHTML=S.fields.map((f,i)=>`<div class="fb" data-fi="${i}"><div class="frow" style="margin:0"><span class="hd" draggable="true" tabindex="0" role="button" data-fh="${i}" aria-label="${esc(f.label)} 순서 바꾸기 — 끌거나 위아래 화살표" title="끌어서 순서 바꾸기">≡</span><input type="checkbox" data-fo="${i}" ${f.on?'checked':''} aria-label="${esc(f.label)} 표시"><input class="in" data-fl="${i}" value="${esc(f.label)}"></div>
-    <div class="frow2">${f.k==='n'?'<small>한 칸으로 넣어요</small>':`<label class="chk"><input type="checkbox" data-fab="${i}" ${f.lab?'checked':''}> 칸 나누기</label>`}<span style="flex:1"></span><button class="b lst" data-fbk="${i}">일괄 입력</button><button class="b lst" data-ft="${i}">목록 ${f.opts.length}</button>${f.k[0]==='x'?`<button class="b lst" data-fd="${i}">삭제</button>`:''}</div>
+    <div class="frow2">${f.k==='n'?'<small>한 칸으로 넣어요</small>':`<label class="chk" title="이름 칸과 내용 칸을 나눠요"><input type="checkbox" data-fab="${i}" ${f.lab?'checked':''}> 칸 분할</label>`}<span style="flex:1"></span><button class="b lst" data-fbk="${i}">일괄 입력</button><button class="b lst" data-ft="${i}">목록 ${f.opts.length}</button>${f.k[0]==='x'?`<button class="b lst" data-fd="${i}">삭제</button>`:''}</div>
     <div class="bkb" data-bkb="${i}" ${openB.has(i)?'':'hidden'}><input class="in" data-bv="${i}" list="bl${i}" placeholder="모든 사진의 ${esc(f.label)} 칸에 넣을 내용"><datalist id="bl${i}">${f.opts.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>
       <div class="bs"><button class="b" data-ba="${i}" data-m="empty">빈 칸에만</button><button class="b" data-ba="${i}" data-m="all">전체 바꾸기</button></div></div>
     <textarea class="in ta" data-fx="${i}" placeholder="한 줄에 하나씩 적어요" ${openF.has(i)?'':'hidden'}>${esc(f.opts.join('\n'))}</textarea></div>`).join('');
