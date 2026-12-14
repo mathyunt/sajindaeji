@@ -72,7 +72,9 @@ aside details[open]>summary::after{content:"접기"}
 .note{font-size:13px;color:var(--mut);margin:6px 0 0}
 .bs{display:flex;flex-wrap:wrap;gap:6px}
 .bs .b{min-height:36px;padding:0 10px;font-size:14px}
-.fb{margin-bottom:8px}
+.fb{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--ln)}
+.frow2{display:flex;gap:6px;align-items:center;padding-left:26px;margin-top:4px;font-size:13px}.frow2 .chk{min-height:32px;gap:6px}.frow2 small{color:var(--mut);font-size:12px}
+.frow .mv{flex:none;width:34px;padding:0}
 .r2{display:flex;gap:6px}.r2 small{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}.r2 .in{flex:1}.r2 .sz{flex:0 0 78px;padding:8px 4px}.fb .lst{min-height:36px;padding:0 10px;font-size:13px;flex:none}
 .ta{width:100%;min-height:110px;margin-top:6px;resize:vertical;line-height:1.5}
 .pk{position:fixed;z-index:35;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow:auto;padding:4px;display:none}
@@ -117,8 +119,7 @@ aside details[open]>summary::after{content:"접기"}
 </div>
 <div class="sec"><h2>설명칸</h2>
   <div class="seg" data-seg="desc"><button data-v="below">사진 아래</button><button data-v="right">사진 오른쪽</button></div>
-  <label class="chk"><input type="checkbox" data-s="showLabel"> 항목 이름 칸 보이기</label>
-  <p class="note" style="margin:0 0 4px">켜면 설명칸 왼쪽에 항목 이름이 적혀요. 이름은 아래 칸에서 원하는 대로 고치면 돼요. 예: 파일명 → 사진명</p>
+  <label class="fld"><span>일자 표시 형식</span><select class="in" id="dfmt"></select></label>
   <h2 style="margin-top:12px">넣을 항목 — 체크한 것만 사진 밑에 들어가요</h2>
   <div id="flist"></div>
   <button class="b" id="addF" style="min-height:36px;font-size:14px">+ 항목 추가</button>
@@ -135,6 +136,8 @@ aside details[open]>summary::after{content:"접기"}
   <div class="bs"><button class="b" id="bulkE">빈 칸에만</button><button class="b" id="bulkA">전체 바꾸기</button></div>
 </div>
 <div class="sec"><h2>보관</h2>
+  <div class="bs" style="margin-bottom:8px"><button class="b p" id="xlIn">엑셀 사진대지 불러오기</button></div>
+  <p class="note" style="margin:0 0 10px">예전에 엑셀(.xlsx)로 만든 사진대지를 고르면 사진과 공종·위치·내용 같은 글자를 찾아 이 양식에 넣어요.</p>
   <div class="bs"><button class="b" id="bkS">백업 파일 저장</button><button class="b" id="bkL">백업 불러오기</button><button class="b" id="newP">새로 만들기</button></div>
   <p class="note">작업은 이 브라우저에 자동 저장되고 사진은 어디에도 올라가지 않아요. 다른 기기로 옮기려면 백업 파일을 쓰세요.</p>
 </div>
@@ -360,6 +363,7 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 <input type="file" id="fAdd" accept="image/*" multiple hidden>
 <input type="file" id="fRep" accept="image/*" hidden>
 <input type="file" id="fBk" accept=".json,application/json" hidden>
+<input type="file" id="fXl" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -379,24 +383,38 @@ const cfx=()=>FONTS.find(f=>f.id===S.cover.font)||fx(),cfc=()=>cfx().css;
 const fam1=f=>f.css.split(',')[0].replace(/"/g,'').trim();
 const fontOfFamily=ff=>FONTS.find(f=>ff.replace(/"/g,'').trim().startsWith(fam1(f)))||null;
 function clean(html){const t=document.createElement('template');t.innerHTML=String(html);const ok=/^(P|DIV|BR|SPAN|B|I|U|STRONG|EM|FONT)$/;
-  [...t.content.querySelectorAll('*')].reverse().forEach(el=>{if(!ok.test(el.tagName)){if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|IMG|SVG|LINK|META)$/i.test(el.tagName))el.remove();else el.replaceWith(...el.childNodes)}
+  [...t.content.querySelectorAll('*')].reverse().forEach(el=>{if(el.tagName==='SPAN'&&el.dataset.f){[...el.attributes].forEach(a=>{if(a.name!=='style'&&a.name!=='data-f')el.removeAttribute(a.name)});return}if(!ok.test(el.tagName)){if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|IMG|SVG|LINK|META)$/i.test(el.tagName))el.remove();else el.replaceWith(...el.childNodes)}
     else[...el.attributes].forEach(a=>{if(a.name!=='style'&&!(el.tagName==='FONT'&&a.name==='size'))el.removeAttribute(a.name)})});return t.innerHTML}
 function coverGen(){const c=S.cover,G=n=>'<p><br></p>'.repeat(+n||0),L=(t,s,b)=>`<p style="font-size:${s}px${b?';font-weight:700':''}">${esc(t)||'<br>'}</p>`;
-  let h=L(c.title,c.tS,1)+G(c.g1)+L(`${c.pre} ${S.project}`.trim(),c.pS,1);if(c.sub)h+=L(c.sub,c.sS,0);return h+G(c.g2)+L(c.date,c.dS,0)+G(c.g3)+L(c.com,c.cS,1)}
+  const F=(k,t)=>`<span data-f="${k}">${esc(t)}</span>`,L2=(inner,s,b)=>`<p style="font-size:${s}px${b?';font-weight:700':''}">${inner}</p>`;
+  let h=L2(F('title',c.title),c.tS,1)+G(c.g1)+L2(F('pre',c.pre)+' '+F('proj',S.project),c.pS,1);if(c.sub)h+=L2(F('sub',c.sub),c.sS,0);
+  return h+G(c.g2)+L2(F('date',c.date),c.dS,0)+G(c.g3)+L2(F('com',c.com),c.cS,1)}
+const coverVals=()=>({title:S.cover.title,pre:S.cover.pre,proj:S.project,sub:S.cover.sub,date:S.cover.date,com:S.cover.com});
+function syncCover(old){if(S.cover.html==null)return;const now=coverVals(),t=document.createElement('template');t.innerHTML=S.cover.html;let ch=false;
+  for(const k in now){if(old[k]===now[k])continue;const els=t.content.querySelectorAll(`[data-f="${k}"]`);
+    if(els.length){els.forEach(el=>el.textContent=now[k]);ch=true;continue}
+    const tw=document.createTreeWalker(t.content,NodeFilter.SHOW_TEXT);let nd;
+    while(nd=tw.nextNode()){if(old[k]&&nd.data.includes(old[k])){nd.data=nd.data.replace(old[k],now[k]);ch=true;break}
+      if(k==='proj'&&!old.proj&&nd.data.trim()===String(S.cover.pre).trim()){nd.data=nd.data.replace(/\s*$/,'')+' '+now[k];ch=true;break}}}
+  if(ch)S.cover.html=t.innerHTML}
 const coverHtml=()=>S.cover.html!=null?S.cover.html:coverGen();
+const DFMT=[['ko','2026년 12월 15일'],['kod','2026년 12월 15일 (화)'],['dot','2026.12.15'],['dotd','2026.12.15 (화)'],['dash','2026-12-15'],['slash','2026/12/15'],['short','26.12.15'],['md','12월 15일']];
+function fmtDate(key,f=S.dfmt){if(!key||key.length<8)return'';const y=+key.slice(0,4),m=+key.slice(4,6),d=+key.slice(6,8),w='일월화수목금토'[new Date(y,m-1,d).getDay()],M=pad(m),D=pad(d);
+  return({ko:`${y}년 ${m}월 ${d}일`,kod:`${y}년 ${m}월 ${d}일 (${w})`,dot:`${y}.${M}.${D}`,dotd:`${y}.${M}.${D} (${w})`,dash:`${y}-${M}-${D}`,slash:`${y}/${M}/${D}`,short:`${String(y).slice(2)}.${M}.${D}`,md:`${m}월 ${d}일`})[f]||`${y}.${M}.${D}`}
 const PAPER={A4:[794,1123],A3:[1123,1587],B4:[971,1376],LT:[816,1056]};
 const XP={A4:[9,8.27,11.69],A3:[8,11.69,16.54],B4:[12,10.12,14.33],LT:[1,8.5,11]};
 const _d=new Date();
 const DEF={title:'사 진 대 지',project:'',pnum:true,hT:true,hP:true,
   cover:{on:false,title:'사 진 대 지',tS:32,pre:'공사명 :',pS:20,sub:'',sS:15,date:`${_d.getFullYear()}년 ${_d.getMonth()+1}월`,dS:16,com:'회사명',cS:20,g1:1,g2:11,g3:6,font:'',html:null},showLabel:false,lv:2,paper:'A4',font:'pre',orient:'p',rows:3,cols:2,desc:'below',fit:'contain',fnDesc:false,
-  fields:[{k:'n',label:'파일명',on:true,opts:[]},{k:'a',label:'공종',on:false,opts:['토공사','철근공사','거푸집공사','콘크리트 타설','조적공사','방수공사','미장공사','타일공사','도장공사','전기공사','설비공사','안전교육']},
+  dfmt:'ko',fields:[{k:'n',label:'파일명',on:true,opts:[]},{k:'a',label:'공종',on:false,opts:['토공사','철근공사','거푸집공사','콘크리트 타설','조적공사','방수공사','미장공사','타일공사','도장공사','전기공사','설비공사','안전교육']},
     {k:'b',label:'위치',on:false,opts:[]},{k:'c',label:'내용',on:false,opts:['작업 전','작업 중','작업 후','검측','자재 반입']},{k:'d',label:'일자',on:false,opts:[]},{k:'e',label:'비고',on:false,opts:[]}],photos:[]};
 function fixS(){
   S.cover={...JSON.parse(JSON.stringify(DEF.cover)),...(S.cover||{})};if(S.cover.html!=null)S.cover.html=clean(S.cover.html);if(S.hT==null)S.hT=true;if(S.hP==null)S.hP=true;
   if(!S.fields.some(f=>f.k==='n')){S.fields.forEach(f=>f.on=false);S.fields.unshift({k:'n',label:'파일명',on:true,opts:[]})}
   if(!S.fields.some(f=>f.k==='e'))S.fields.push({k:'e',label:'비고',on:false,opts:[]});
-  S.photos.forEach(p=>{p.vals=p.vals||{};if(p.vals.n==null)p.vals.n=p.name||''});if(S.lv!==2){S.showLabel=false;S.lv=2}S.fields.forEach(f=>{if(!Array.isArray(f.opts)){const d=DEF.fields.find(x=>x.k===f.k);f.opts=d?[...d.opts]:[]}});
+  S.photos.forEach(p=>{p.vals=p.vals||{};if(p.vals.n==null)p.vals.n=p.name||''});if(!S.dfmt)S.dfmt='dot';S.fields.forEach(f=>{if(f.lab==null)f.lab=f.k!=='n'});if(S.lv!==2){S.showLabel=false;S.lv=2}S.fields.forEach(f=>{if(!Array.isArray(f.opts)){const d=DEF.fields.find(x=>x.k===f.k);f.opts=d?[...d.opts]:[]}});
   if(!PAPER[S.paper])S.paper='A4';if(!FONTS.some(f=>f.id===S.font))S.font='pre'}
+DEF.fields.forEach(f=>f.lab=f.k!=='n');
 let S=JSON.parse(JSON.stringify(DEF));
 const IM={};      // id -> dataURL
 const IC={};      // id -> HTMLImageElement
@@ -425,6 +443,7 @@ document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const 
 let tT;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),ms)}
 
 /* ---------- 배치 계산 (화면·PDF 공용, 96dpi px) ---------- */
+const labOn=d=>d.k!=='n'&&!!d.lab;
 function geo(){
   const L=S.orient==='l',[pw0,ph0]=PAPER[S.paper]||PAPER.A4,W=L?ph0:pw0,H=L?pw0:ph0,M=38,HH=(S.hT?46:0)+(S.hP?34:0),FH=S.pnum?28:0,g=10;
   const f=S.fields.filter(x=>x.on),n=f.length,r=S.rows,c=S.cols;
@@ -432,13 +451,13 @@ function geo(){
   for(let i=0;i<r;i++)for(let j=0;j<c;j++){
     const x=M+j*(sw+g),y=M+HH+i*(sh+g),cells=[];let ph;
     if(S.desc==='below'||!n){
-      const fh=n?Math.max(15,Math.min(26,sh*.13)):0,fa=fh*n,lw=S.showLabel?Math.min(64,sw*.28):0;
+      const fh=n?Math.max(15,Math.min(26,sh*.13)):0,fa=fh*n,lw=Math.min(64,sw*.28);
       ph={x:0,y:0,w:sw,h:sh-fa};
-      f.forEach((d,k)=>cells.push({k:d.k,label:d.label,x:0,y:sh-fa+k*fh,lw,w:sw,h:fh,top:true,left:false}));
+      f.forEach((d,k)=>cells.push({k:d.k,label:d.label,x:0,y:sh-fa+k*fh,lw:labOn(d)?lw:0,w:sw,h:fh,top:true,left:false}));
     }else{
-      const pw=sw*.6,fh=sh/n,lw=S.showLabel?Math.min(56,(sw-pw)*.38):0;
+      const pw=sw*.6,fh=sh/n,lw=Math.min(56,(sw-pw)*.38);
       ph={x:0,y:0,w:pw,h:sh};
-      f.forEach((d,k)=>cells.push({k:d.k,label:d.label,x:pw,y:k*fh,lw,w:sw-pw,h:fh,top:k>0,left:true}));
+      f.forEach((d,k)=>cells.push({k:d.k,label:d.label,x:pw,y:k*fh,lw:labOn(d)?lw:0,w:sw-pw,h:fh,top:k>0,left:true}));
     }
     slots.push({x,y,w:sw,h:sh,ph,cells});
   }
@@ -546,8 +565,8 @@ async function addFiles(files,replaceAt,at){
   for(const f of files){
     if(files.length>3)toast(`사진 불러오는 중… ${ok+bad+1}/${files.length}`,60000);
     try{const r=await readFile(f),id='p'+(uid++);IM[id]=r.data;
-      if(replaceAt!=null){const p=S.photos[replaceAt];p.id=id;p.rot=0;if(!p.vals.n||p.vals.n===p.name)p.vals.n=r.name;p.name=r.name;p.date=r.key;if(!p.vals.d)p.vals.d=r.disp;SEL=new Set([id])}
-      else add.push({id,name:r.name,date:r.key,rot:0,fit:null,vals:{n:r.name,a:'',b:'',c:'',d:r.disp,e:''}});ok++}
+      if(replaceAt!=null){const p=S.photos[replaceAt];p.id=id;p.rot=0;if(!p.vals.n||p.vals.n===p.name)p.vals.n=r.name;p.name=r.name;p.date=r.key;if(!p.dEdit)p.vals.d=fmtDate(r.key);SEL=new Set([id])}
+      else add.push({id,name:r.name,date:r.key,rot:0,fit:null,vals:{n:r.name,a:'',b:'',c:'',d:fmtDate(r.key),e:''}});ok++}
     catch(e){bad++}
   }
   if(add.length)S.photos.splice(at==null?S.photos.length:Math.min(at,S.photos.length),0,...add);
@@ -577,7 +596,8 @@ let dragIds=null,insAt=null;
 const isFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
 document.addEventListener('dragover',e=>{if(isFiles(e)||dragIds){e.preventDefault();if(isFiles(e))$('#drop').classList.add('hot')}});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').classList.remove('hot')});
-document.addEventListener('drop',e=>{$('#drop').classList.remove('hot');if(isFiles(e)){e.preventDefault();addFiles(e.dataTransfer.files)}});
+const xlOf=fs=>[...fs].find(f=>/\.xlsx$/i.test(f.name));
+document.addEventListener('drop',e=>{$('#drop').classList.remove('hot');if(isFiles(e)){e.preventDefault();const x=xlOf(e.dataTransfer.files);if(x)importXlsx(x);else addFiles(e.dataTransfer.files)}});
 const clearMarks=()=>$$('.sl.il,.sl.ir').forEach(x=>x.classList.remove('il','ir'));
 function insFrom(e){const sl=e.target.closest&&e.target.closest('.sl');if(!sl)return null;const ph=sl.querySelector('.ph'),i=+ph.dataset.i,n=S.photos.length;
   if(i<0)return {sl,ins:0,side:'il'};if(i>=n)return {sl,ins:n,side:'il'};const rc=sl.getBoundingClientRect(),after=e.clientX>rc.left+rc.width/2;return {sl,ins:i+(after?1:0),side:after?'ir':'il'}}
@@ -590,7 +610,7 @@ $('#pages').addEventListener('dragstart',e=>{const ph=e.target.closest('.ph');if
 $('#pages').addEventListener('dragover',e=>{if(!dragIds&&!isFiles(e))return;const t=insFrom(e);clearMarks();insAt=null;
   if(t){e.preventDefault();insAt=t.ins;t.sl.classList.add(t.side)}});
 $('#pages').addEventListener('drop',e=>{const t=insFrom(e);clearMarks();if(!t)return;e.preventDefault();
-  if(isFiles(e)){e.stopPropagation();$('#drop').classList.remove('hot');addFiles(e.dataTransfer.files,null,t.ins);return}
+  if(isFiles(e)){e.stopPropagation();$('#drop').classList.remove('hot');const x=xlOf(e.dataTransfer.files);if(x)importXlsx(x);else addFiles(e.dataTransfer.files,null,t.ins);return}
   if(dragIds&&moveTo(dragIds,t.ins)){render();save()}dragIds=null});
 $('#pages').addEventListener('dragend',()=>{dragIds=null;clearMarks();$$('.sl.dg').forEach(x=>x.classList.remove('dg'))});
 
@@ -628,7 +648,7 @@ $('#pages').addEventListener('click',e=>{const ph=e.target.closest('.ph');if(!ph
   else{SEL=SEL.size===1&&SEL.has(p.id)?new Set():new Set([p.id]);lastI=i}
   paintSel()});
 $('#pages').addEventListener('focusin',e=>{if(e.target.classList.contains('vl'))pend=JSON.stringify(S)});
-$('#pages').addEventListener('input',e=>{const v=e.target;if(!v.classList.contains('vl'))return;flushPend();S.photos[+v.dataset.i].vals[v.dataset.k]=v.textContent.replace(/\n/g,' ');save()});
+$('#pages').addEventListener('input',e=>{const v=e.target;if(!v.classList.contains('vl'))return;flushPend();const p=S.photos[+v.dataset.i];p.vals[v.dataset.k]=v.textContent.replace(/\n/g,' ');if(v.dataset.k==='d')p.dEdit=true;save()});
 $('#pages').addEventListener('drop',e=>{if(dragIds&&e.target.closest&&e.target.closest('.vl'))e.preventDefault()},true);
 $('#pages').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('vl')){e.preventDefault();e.target.blur()}});
 document.addEventListener('keydown',e=>{const t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
@@ -650,7 +670,7 @@ $('#pages').addEventListener('input',e=>{if(e.target.classList.contains('vl'))sh
 $('#pages').addEventListener('focusout',e=>{if(e.target.classList.contains('vl'))setTimeout(()=>{if(document.activeElement!==pkT)hidePk()},150)});
 PK.addEventListener('mousedown',e=>e.preventDefault());
 PK.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!pkT)return;flushPend();const v=pkT;v.textContent=b.dataset.o;
-  S.photos[+v.dataset.i].vals[v.dataset.k]=b.dataset.o;save();hidePk();v.blur()});
+  const pp=S.photos[+v.dataset.i];pp.vals[v.dataset.k]=b.dataset.o;if(v.dataset.k==='d')pp.dEdit=true;save();hidePk();v.blur()});
 addEventListener('scroll',()=>{if(pkT)hidePk()},true);addEventListener('resize',hidePk);
 
 /* 선택 사진 도구 */
@@ -872,22 +892,25 @@ $('#eFont').innerHTML=FONTS.map(fOpt).join('');
 const PRE=[[2,1],[3,1],[2,2],[3,2],[4,2],[4,3]];
 $('#presets').innerHTML=PRE.map(([r,c])=>`<button data-rc="${r}x${c}">${r*c}장</button>`).join('');
 $('#rows').innerHTML=$('#cols').innerHTML=[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('');
+$('#dfmt').innerHTML=DFMT.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 $$('select.sz').forEach(s=>s.innerHTML=[10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 44, 48, 56, 64].map(v=>`<option value="${v}">${v}</option>`).join(''));
 function syncUI(){
+  $('#dfmt').value=S.dfmt||'ko';
   $$('[data-c]').forEach(el=>{const k=el.dataset.c;if(el.type==='checkbox')el.checked=!!S.cover[k];else el.value=S.cover[k]});
   $$('[data-s]').forEach(el=>{const k=el.dataset.s;if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k]});
   $$('[data-seg]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',S[sg.dataset.seg]===b.dataset.v)));
   $$('#presets button').forEach(b=>b.classList.toggle('on',b.dataset.rc===`${S.rows}x${S.cols}`));
   $('#rows').value=S.rows;$('#cols').value=S.cols;
-  $('#flist').innerHTML=S.fields.map((f,i)=>`<div class="fb"><div class="frow" style="margin:0"><input type="checkbox" data-fo="${i}" ${f.on?'checked':''} aria-label="${esc(f.label)} 표시"><input class="in" data-fl="${i}" value="${esc(f.label)}"><button class="b lst" data-ft="${i}">목록 ${f.opts.length}</button>${f.k[0]==='x'?`<button class="b lst" data-fd="${i}">삭제</button>`:''}</div>
+  $('#flist').innerHTML=S.fields.map((f,i)=>`<div class="fb"><div class="frow" style="margin:0"><input type="checkbox" data-fo="${i}" ${f.on?'checked':''} aria-label="${esc(f.label)} 표시"><input class="in" data-fl="${i}" value="${esc(f.label)}"><button class="b lst mv" data-fu="${i}" ${i?'':'disabled'} aria-label="위로">▲</button><button class="b lst mv" data-fdn="${i}" ${i<S.fields.length-1?'':'disabled'} aria-label="아래로">▼</button></div>
+    <div class="frow2">${f.k==='n'?'<small>한 칸으로 넣어요</small>':`<label class="chk"><input type="checkbox" data-fab="${i}" ${f.lab?'checked':''}> 칸 나누기 <small>[${esc(f.label)} | …]</small></label>`}<span style="flex:1"></span><button class="b lst" data-ft="${i}">목록 ${f.opts.length}</button>${f.k[0]==='x'?`<button class="b lst" data-fd="${i}">삭제</button>`:''}</div>
     <textarea class="in ta" data-fx="${i}" placeholder="한 줄에 하나씩 적어요" ${openF.has(i)?'':'hidden'}>${esc(f.opts.join('\n'))}</textarea></div>`).join('');
   const bk=$('#bulkK').value;$('#bulkK').innerHTML=S.fields.map(f=>`<option value="${f.k}">${esc(f.label)}</option>`).join('');if(bk)$('#bulkK').value=bk;bulkList();
 }
 const A=$('aside');
 A.addEventListener('focusin',e=>{pend=e.target.matches('.in')?JSON.stringify(S):null});
 A.addEventListener('input',e=>{const t=e.target;if(t.matches('.in'))flushPend();
-  if(t.dataset.s&&t.type!=='checkbox'){S[t.dataset.s]=t.value;$$(`[data-s="${t.dataset.s}"]`).forEach(el=>{if(el!==t)el.value=t.value});render();save()}
-  if(t.dataset.c&&t.type!=='checkbox'){const k=t.dataset.c;S.cover[k]=/S$|^g\d$/.test(k)?+t.value:t.value;render();save()}
+  if(t.dataset.s&&t.type!=='checkbox'){const ov=coverVals();S[t.dataset.s]=t.value;syncCover(ov);$$(`[data-s="${t.dataset.s}"]`).forEach(el=>{if(el!==t)el.value=t.value});render();save()}
+  if(t.dataset.c&&t.type!=='checkbox'){const k=t.dataset.c,ov=coverVals();S.cover[k]=/S$|^g\d$/.test(k)?+t.value:t.value;syncCover(ov);S.cover[k]=/S$|^g\d$/.test(k)?+t.value:t.value;render();save()}
   if(t.dataset.fx!=null){const f=S.fields[+t.dataset.fx];f.opts=t.value.split('\n').map(s=>s.trim()).filter(Boolean);
     const bt=A.querySelector(`[data-ft="${t.dataset.fx}"]`);if(bt)bt.textContent='목록 '+f.opts.length;bulkList();save()}
   if(t.dataset.fl!=null){S.fields[+t.dataset.fl].label=t.value;$('#bulkK').options[+t.dataset.fl].textContent=t.value;render();save()}});
@@ -896,9 +919,13 @@ A.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.c&&t.type==='checkbox'){snap();S.cover[t.dataset.c]=t.checked;
     if(t.dataset.c==='on'){coverHdr(t.checked);syncUI()}
     render();save();if(t.checked)setTimeout(()=>$('#ced')?.scrollIntoView({block:'center'}),50)}
+  if(t.dataset.fab!=null){snap();S.fields[+t.dataset.fab].lab=t.checked;render();save()}
+  if(t.id==='dfmt'){snap();S.dfmt=t.value;let n=0;S.photos.forEach(p=>{if(!p.dEdit&&p.date){p.vals.d=fmtDate(p.date);n++}});render();save();if(n)toast(`일자 ${n}칸을 새 형식으로 바꿨어요`)}
   if(t.dataset.fo!=null){snap();S.fields[+t.dataset.fo].on=t.checked;render();save()}
   if(t.id==='rows'||t.id==='cols'){S[t.id]=+t.value;syncUI();render();save()}});
 A.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fu!=null||b.dataset.fdn!=null){const i=+(b.dataset.fu??b.dataset.fdn),j=b.dataset.fu!=null?i-1:i+1;if(j<0||j>=S.fields.length)return;
+    snap();[S.fields[i],S.fields[j]]=[S.fields[j],S.fields[i]];openF.clear();syncUI();render();save();A.querySelector(`[data-${b.dataset.fu!=null?'fu':'fdn'}="${j}"]`)?.focus();return}
   if(b.dataset.fd!=null){snap();S.fields.splice(+b.dataset.fd,1);openF.clear();syncUI();render();save();return}
   if(b.id==='addF'){snap();S.fields.push({k:'x'+(uid++).toString(36),label:'새 항목',on:true,opts:[]});syncUI();render();save();const ins=A.querySelectorAll('[data-fl]');const la=ins[ins.length-1];la.focus();la.select();return}
   if(b.dataset.ft!=null){const i=+b.dataset.ft,ta=A.querySelector(`[data-fx="${i}"]`);ta.hidden=!ta.hidden;ta.hidden?openF.delete(i):(openF.add(i),ta.focus());return}
@@ -911,7 +938,7 @@ A.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     else S.photos.sort((x,y)=>x.date.localeCompare(y.date));
     render();save();toast('순서를 바꿨어요')}});
 function bulk(all){const k=$('#bulkK').value,v=$('#bulkV').value;if(!S.photos.length)return toast('먼저 사진을 넣어 주세요');
-  snap();let n=0;S.photos.forEach(p=>{if(all||!p.vals[k]){p.vals[k]=v;n++}});render();save();toast(`${n}칸에 넣었어요`)}
+  snap();let n=0;S.photos.forEach(p=>{if(all||!p.vals[k]){p.vals[k]=v;if(k==='d')p.dEdit=true;n++}});render();save();toast(`${n}칸에 넣었어요`)}
 $('#bulkE').onclick=()=>bulk(false);$('#bulkA').onclick=()=>bulk(true);
 let newT=0;$('#newP').onclick=e=>{const b=e.target;
   if(Date.now()-newT>3000){newT=Date.now();b.textContent='한 번 더 누르면 비워요';setTimeout(()=>b.textContent='새로 만들기',3000);return}
@@ -1001,8 +1028,9 @@ $('#btnXls').onclick=async()=>{busy(true);toast('엑셀 만드는 중…',60000)
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('사진대지',{views:[{showGridLines:false}],pageSetup:{paperSize:xp[0],orientation:L?'landscape':'portrait',fitToPage:false,scale:100,horizontalCentered:true,margins:{left:.4,right:.4,top:.4,bottom:.4,header:0,footer:0}}});
   const cols=[],sc=[],sw=(PW-(c-1)*gap)/c;
   for(let j=0;j<c;j++){if(j)cols.push(gap);const b=cols.length+1;
-    if(right){const pw=sw*.6;if(S.showLabel){const lw=Math.min(56,(sw-pw)*.38);cols.push(pw,lw,sw-pw-lw);sc[j]={p0:b,p1:b,l:b+1,v:b+2}}else{cols.push(pw,sw-pw);sc[j]={p0:b,p1:b,v:b+1}}}
-    else if(n){if(S.showLabel){const lw=Math.min(64,sw*.28);cols.push(lw,sw-lw);sc[j]={p0:b,p1:b+1,l:b,v:b+1}}else{cols.push(sw);sc[j]={p0:b,p1:b,v:b}}}
+    const anyLab=f.some(labOn);
+    if(right){const pw=sw*.6;if(anyLab){const lw=Math.min(56,(sw-pw)*.38);cols.push(pw,lw,sw-pw-lw);sc[j]={p0:b,p1:b,l:b+1,v:b+2}}else{cols.push(pw,sw-pw);sc[j]={p0:b,p1:b,v:b+1}}}
+    else if(n){if(anyLab){const lw=Math.min(64,sw*.28);cols.push(lw,sw-lw);sc[j]={p0:b,p1:b+1,l:b,v:b+1}}else{cols.push(sw);sc[j]={p0:b,p1:b,v:b}}}
     else{cols.push(sw);sc[j]={p0:b,p1:b}}}
   const NC=cols.length,colPx=[0,...cols];cols.forEach((px,i)=>ws.getColumn(i+1).width=Math.max(.6,(px-5)/7));
   const rowPx=[0];let cur=0,pgStart=1,maxPg=0;const addRow=pt=>{pt=Math.max(.75,Math.floor(pt/.75)*.75);cur++;ws.getRow(cur).height=pt;rowPx[cur]=pt*4/3;return cur};
@@ -1029,8 +1057,11 @@ $('#btnXls').onclick=async()=>{busy(true);toast('엑셀 만드는 중…',60000)
         if(r1>r0||s.p1>s.p0)ws.mergeCells(r0,s.p0,r1,s.p1);
         for(let rr=r0;rr<=r1;rr++)for(let cc=s.p0;cc<=s.p1;cc++)ws.getCell(rr,cc).border=B;
         f.forEach((fd,k)=>{const rr=fRows[k];
-          if(s.l)Object.assign(ws.getCell(rr,s.l),{value:fd.label,font:FN,border:B,fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F3F3'}},alignment:{horizontal:'center',vertical:'middle'}});
-          Object.assign(ws.getCell(rr,s.v),{value:p?(p.vals[fd.k]||''):'',font:FN,border:B,alignment:s.l?{vertical:'middle',wrapText:true,indent:1}:{horizontal:'center',vertical:'middle',wrapText:true}})});
+          const val=p?(p.vals[fd.k]||''):'';
+          if(s.l&&labOn(fd)){Object.assign(ws.getCell(rr,s.l),{value:fd.label,font:FN,border:B,fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F3F3'}},alignment:{horizontal:'center',vertical:'middle'}});
+            Object.assign(ws.getCell(rr,s.v),{value:val,font:FN,border:B,alignment:{vertical:'middle',wrapText:true,indent:1}})}
+          else{const c0=s.l||s.v;if(s.l&&s.v>s.l){ws.mergeCells(rr,s.l,rr,s.v);ws.getCell(rr,s.v).border=B}
+            Object.assign(ws.getCell(rr,c0),{value:val,font:FN,border:B,alignment:{horizontal:'center',vertical:'middle',wrapText:true}})}});
         if(p){let aw=0,ah=0;for(let cc=s.p0;cc<=s.p1;cc++)aw+=colPx[cc];for(let rr=r0;rr<=r1;rr++)ah+=rowPx[rr];
           const d=await photoData(p,aw-8,ah-8);if(d){const id=wb.addImage({base64:d.data,extension:'jpeg'});
             ws.addImage(id,{tl:anc(s.p0,r0,(aw-d.w)/2,(ah-d.h)/2),ext:{width:d.w,height:d.h},editAs:'oneCell'})}}
@@ -1046,6 +1077,77 @@ $('#btnXls').onclick=async()=>{busy(true);toast('엑셀 만드는 중…',60000)
    ws.pageSetup.printArea=`A1:${ws.getColumn(NC).letter}${cur}`}
   const buf=await wb.xlsx.writeBuffer();toast('엑셀 준비됐어요');
   await saveFile(fname('xlsx'),new Blob([buf]))}catch(e){toast('엑셀을 만들지 못했어요. 인터넷 연결을 확인해 주세요',4000)}busy(false)};
+
+/* 엑셀 사진대지 불러오기 */
+$('#xlIn').onclick=()=>$('#fXl').click();
+$('#fXl').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importXlsx(f)};
+const LBL={'공종':'a','공정':'a','공사종류':'a','위치':'b','장소':'b','작업위치':'b','내용':'c','작업내용':'c','설명':'c','일자':'d','날짜':'d','촬영일':'d','촬영일자':'d','일시':'d','비고':'e','파일명':'n','사진명':'n','사진번호':'n','제목':'n'};
+const normL=s=>String(s).replace(/[\s:：]/g,'');
+function keyFromDate(s){const m=String(s).match(/(\d{2,4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/);if(!m)return null;let y=+m[1];if(y<100)y+=2000;return `${y}${pad(+m[2])}${pad(+m[3])}000000`}
+async function readXlsx(buf){const zip=await JSZip.loadAsync(buf),rd=p=>zip.file(p)?zip.file(p).async('string'):Promise.resolve(null),X=s=>s?new DOMParser().parseFromString(s,'application/xml'):null;
+  const tags=(d,n)=>d?[...d.getElementsByTagNameNS('*',n)]:[],attr=(el,n)=>el.getAttribute(n)??el.getAttribute('r:'+n)??[...el.attributes].find(a=>a.localName===n)?.value;
+  const rels=async p=>{const m={},d=X(await rd(p));tags(d,'Relationship').forEach(r=>m[r.getAttribute('Id')]=r.getAttribute('Target'));return m};
+  const res=(base,t)=>{if(t.startsWith('/'))return t.slice(1);const a=base.split('/');a.pop();for(const s of t.split('/')){if(s==='..')a.pop();else if(s!=='.')a.push(s)}return a.join('/')};
+  const relOf=p=>{const a=p.split('/'),f=a.pop();return [...a,'_rels',f+'.rels'].join('/')};
+  const cn=s=>{let n=0;for(const ch of s)n=n*26+ch.charCodeAt(0)-64;return n},ref=r=>{const m=r.match(/^([A-Z]+)(\d+)$/);return m?[+m[2],cn(m[1])]:null};
+  const ss=tags(X(await rd('xl/sharedStrings.xml')),'si').map(si=>tags(si,'t').map(t=>t.textContent).join(''));
+  const wbx=X(await rd('xl/workbook.xml')),wr=await rels('xl/_rels/workbook.xml.rels'),out=[];
+  for(const sh of tags(wbx,'sheet')){const sp=res('xl/workbook.xml',wr[attr(sh,'id')]||'');const sx=X(await rd(sp));if(!sx)continue;
+    const cells=new Map();tags(sx,'c').forEach(c=>{const rc=ref(c.getAttribute('r')||'');if(!rc)return;const t=c.getAttribute('t'),v=tags(c,'v')[0]?.textContent;let s='';
+      if(t==='s')s=ss[+v]??'';else if(t==='inlineStr')s=tags(c,'t').map(x=>x.textContent).join('');else s=v??'';if(String(s).trim())cells.set(rc[0]+','+rc[1],String(s).trim())});
+    const master=new Map();tags(sx,'mergeCell').forEach(m=>{const[a,b]=(m.getAttribute('ref')||'').split(':');const A=ref(a||''),B=ref(b||'');if(!A||!B)return;
+      for(let r=A[0];r<=B[0];r++)for(let c=A[1];c<=B[1];c++)master.set(r+','+c,A[0]+','+A[1])});
+    const fp=tags(sx,'sheetFormatPr')[0],dW=+(fp?.getAttribute('defaultColWidth')||8.43),dH=+(fp?.getAttribute('defaultRowHeight')||15);
+    const cw={};tags(sx,'col').forEach(c=>{for(let i=+c.getAttribute('min');i<=+c.getAttribute('max')&&i<16384;i++)cw[i]=+c.getAttribute('width')});
+    const rh={};tags(sx,'row').forEach(r=>{if(r.getAttribute('ht'))rh[+r.getAttribute('r')]=+r.getAttribute('ht')});
+    const colPx=c=>Math.trunc((cw[c]??dW)*7+5),rowPx=r=>(rh[r]??dH)*4/3;
+    const txt=(r,c)=>{const k=master.get(r+','+c)||r+','+c;return {t:cells.get(k)||'',a:k}};
+    const imgs=[];const dr=tags(sx,'drawing')[0];
+    if(dr){const sr=await rels(relOf(sp)),dp=res(sp,sr[attr(dr,'id')]||'');const dx=X(await rd(dp));const drl=await rels(relOf(dp));
+      for(const an of [...tags(dx,'twoCellAnchor'),...tags(dx,'oneCellAnchor')]){const bl=tags(an,'blip')[0];if(!bl)continue;const tg=drl[attr(bl,'embed')];if(!tg)continue;
+        const pos=el=>el&&{c:+tags(el,'col')[0].textContent,co:+tags(el,'colOff')[0].textContent,r:+tags(el,'row')[0].textContent,ro:+tags(el,'rowOff')[0].textContent};
+        const f=pos(tags(an,'from')[0]),t=pos(tags(an,'to')[0]);if(!f)continue;let r0=f.r+1,c0=f.c+1,r1,c1;
+        if(t){r1=t.r+(t.ro>0?1:0);c1=t.c+(t.co>0?1:0)}else{const ex=tags(an,'ext')[0];let w=+(ex?.getAttribute('cx')||2857500)/9525+f.co/9525,hh=+(ex?.getAttribute('cy')||1905000)/9525+f.ro/9525;
+          c1=c0;while(w>colPx(c1)&&c1<c0+60){w-=colPx(c1);c1++}r1=r0;while(hh>rowPx(r1)&&r1<r0+300){hh-=rowPx(r1);r1++}}
+        imgs.push({media:res(dp,tg),r0,c0,r1:Math.max(r0,r1),c1:Math.max(c0,c1)})}}
+    out.push({txt,imgs:imgs.sort((a,b)=>a.r0-b.r0||a.c0-b.c0)})}
+  return {zip,sheets:out}}
+async function importXlsx(file){busy(true);toast('엑셀 사진대지를 읽는 중…',60000);
+  try{await loadAny('JSZip','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    const {zip,sheets}=await readXlsx(await file.arrayBuffer());const found=[];let proj='',skipped=0;
+    for(const sh of sheets){const{txt,imgs}=sh;
+      if(!proj)for(let r=1;r<=14&&!proj;r++)for(let c=1;c<=30;c++){const t=txt(r,c).t,m=t.match(/^(공\s*사\s*명|건\s*명|공\s*사\s*건\s*명)\s*[:：]?\s*(.*)$/);
+        if(m){proj=m[2].trim();if(!proj){for(let cc=c+1;cc<=c+8;cc++){const v=txt(r,cc).t;if(v&&v!==t){proj=v;break}}}if(proj)break}}
+      const inImg=(r,c,me)=>imgs.some(o=>o!==me&&r>=o.r0&&r<=o.r1&&c>=o.c0&&c<=o.c1);
+      const rowTexts=(r,cA,cB,me)=>{const seen=new Set(),o=[];for(let c=cA;c<=cB;c++){if(inImg(r,c,me))continue;const{t,a}=txt(r,c);if(t&&!seen.has(a)){seen.add(a);o.push(t)}}return o};
+      for(const im of imgs){const ext=(im.media.split('.').pop()||'').toLowerCase();if(!/^(png|jpe?g|gif|bmp|webp)$/.test(ext)){skipped++;continue}
+        const lines=[];let blank=0;
+        for(let r=im.r1+1;r<=im.r1+8;r++){if(imgs.some(o=>o!==im&&r>=o.r0&&r<=o.r1&&o.c1>=im.c0&&o.c0<=im.c1))break;const ts=rowTexts(r,im.c0,im.c1,im);
+          if(!ts.length){if(lines.length&&++blank>=2)break;continue}blank=0;ts.ro=r-im.r1-1;lines.push(ts)}
+        if(!lines.length)for(let r=im.r0;r<=im.r1;r++){const ts=rowTexts(r,im.c1+1,im.c1+5,im);if(ts.length)lines.push(ts)}
+        found.push({media:im.media,ext,lines})}}
+    if(!found.length){toast(skipped?'이 파일의 사진 형식(EMF 등)은 열 수 없어요':'파일에서 사진을 찾지 못했어요',4500);busy(false);return}
+    snap();const add=[],used=new Set();let k=0;
+    for(const it of found){k++;toast(`사진 불러오는 중… ${k}/${found.length}`,60000);const zf=zip.file(it.media);if(!zf){skipped++;continue}
+      const fl=new File([await zf.async('uint8array')],`엑셀사진${k}.${it.ext}`,{type:'image/'+(it.ext==='jpg'?'jpeg':it.ext)});let rd;try{rd=await readFile(fl)}catch(_){skipped++;continue}
+      const id='p'+(uid++);IM[id]=rd.data;const vals={n:'',a:'',b:'',c:'',d:'',e:''},rest=[];S.fields.forEach(f=>{if(!(f.k in vals))vals[f.k]=''});
+      const visF=S.fields.filter(f=>f.on);
+      it.lines.forEach((ts,li)=>{const key=LBL[normL(ts[0])]||(S.fields.find(f=>normL(f.label)===normL(ts[0]))||{}).k;
+        if(ts.length>=2&&key){vals[key]=ts.slice(1).join(' ');return}
+        const m=ts.length===1&&ts[0].match(/^(.{1,6}?)\s*[:：]\s*(.+)$/),k2=m&&LBL[normL(m[1])];if(k2){vals[k2]=m[2].trim();return}
+        if(ts.length===1&&key)return;rest.push([ts.ro??li,ts.join(' ')])});
+      for(const[li,t]of rest){const pk=visF[li]&&visF[li].k;if(pk&&!vals[pk])vals[pk]=t;else if(!vals.n)vals.n=t;else if(!vals.c)vals.c=t;else vals.e=vals.e?vals.e+' / '+t:t}
+      if(/^\d{5}(\.\d+)?$/.test(vals.d)){const dt=new Date(Date.UTC(1899,11,30)+Math.round(+vals.d)*864e5);vals.d=`${dt.getUTCFullYear()}.${pad(dt.getUTCMonth()+1)}.${pad(dt.getUTCDate())}`}
+      const dk=vals.d&&keyFromDate(vals.d),p={id,name:vals.n||`사진${k}`,date:dk||rd.key,rot:0,fit:null,vals,dEdit:!!vals.d&&!dk};
+      if(dk)vals.d=fmtDate(dk);else if(!vals.d)vals.d=fmtDate(rd.key);
+      Object.keys(vals).forEach(x=>{if(vals[x]&&x!=='d')used.add(x)});if(dk)used.add('d');add.push(p)}
+    S.photos.push(...add);if(proj&&!S.project){const ov=coverVals();S.project=proj;syncCover(ov)}
+    const on=[];S.fields.forEach(f=>{if(used.has(f.k)&&!f.on){f.on=true;on.push(f.label)}});
+    syncUI();render();save();
+    toast(`${add.length}장을 불러왔어요`+(proj?` · 공사명 "${proj}"`:'')+(on.length?` · ${on.join('·')} 칸을 켰어요`:'')+(skipped?` · ${skipped}장은 형식 때문에 건너뛰었어요`:''),5500)}
+  catch(err){console.error(err);toast(/\.xls$/i.test(file.name)?'예전 .xls 파일은 엑셀에서 .xlsx로 저장한 뒤 넣어 주세요':'엑셀 파일을 읽지 못했어요. .xlsx 파일인지, 인터넷이 연결됐는지 확인해 주세요',5000)}
+  busy(false)}
+const loadAny=(g,src)=>new Promise((res,rej)=>{if(window[g])return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 
 /* 백업 */
 $('#bkS').onclick=()=>{const imgs={};S.photos.forEach(p=>imgs[p.id]=IM[p.id]);saveFile(fname('json').replace(/\.json$/,'_백업.json'),JSON.stringify({v:1,S,imgs}))};
