@@ -166,7 +166,7 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 .ph canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fs{flex:none;display:flex;flex-direction:column;min-width:0}.sl.rt .fs{border-left:1px solid #222}.sl.rt .fr{flex:1 1 auto}
 .fr{position:relative;display:flex;align-items:center;border-top:1px solid #222;line-height:1.35}.sl.rt .fr:first-child{border-top:0}
-.rz{position:absolute;left:0;right:0;bottom:-4px;height:8px;cursor:row-resize;z-index:4;touch-action:none}.rz:hover,.rz.on{background:rgba(200,55,30,.35)}
+.rz{position:absolute;left:0;right:0;bottom:-2px;height:5px;cursor:row-resize;z-index:4;touch-action:none}.fr{cursor:text}.fr .lb{cursor:default}@media (pointer:coarse){.rz{display:none}}.rz:hover,.rz.on{background:rgba(200,55,30,.35)}
 .ph.sel{outline:3px solid var(--ac);outline-offset:-3px}
 .sl.ov{outline:3px dashed var(--ac);outline-offset:2px}
 .sl.dg{opacity:.35}
@@ -550,7 +550,7 @@ function pageHtml(pi,G,N,live){const cnt=S.photos.length,f=S.fields.filter(x=>x.
       <div class="ph${live&&p&&SEL.has(p.id)?' sel':''}" data-i="${i}" ${live&&p?'draggable="true"':''}${right?` style="flex:0 0 ${s.ph.w}px"`:''}>${live?(p?`<canvas data-c="${i}"></canvas>`:(i===cnt?'<span class="add">+ 사진 추가</span>':'')):''}</div>`;
     if(n){h+=`<div class="fs"${right?' style="flex:1"':''}>`;
       f.forEach(d=>{const lab=labOn(d),mh=d.h||(right?0:fh0);
-        h+=`<div class="fr${lab?'':' nl'}" data-k="${d.k}" style="${mh?`min-height:${mh}px;`:''}font-size:${fs}px">${lab?`<div class="lb" style="width:${lw}px">${esc(d.label)}</div>`:''}<div class="vl" ${live&&p?`contenteditable="true" spellcheck="false" data-i="${i}" data-k="${d.k}" title="${esc(d.label)}"`:''}>${p?cellHtml(p,d.k):''}</div>${live&&!right?`<div class="rz" data-rk="${d.k}" title="끌어서 ${esc(d.label)} 칸 높이 조절"></div>`:''}</div>`});
+        h+=`<div class="fr${lab?'':' nl'}" data-k="${d.k}" style="${mh?`min-height:${mh}px;`:''}font-size:${fs}px">${lab?`<div class="lb" style="width:${lw}px"${live&&p?' tabindex="-1"':''}>${esc(d.label)}</div>`:''}<div class="vl" ${live&&p?`contenteditable="true" spellcheck="false" data-i="${i}" data-k="${d.k}" title="${esc(d.label)}"`:''}>${p?cellHtml(p,d.k):''}</div>${live&&!right?`<div class="rz" data-rk="${d.k}" title="끌어서 ${esc(d.label)} 칸 높이 조절"></div>`:''}</div>`});
       h+='</div>'}
     h+='<i class="sb"></i></div>'});
   return h+'</div>'}
@@ -667,13 +667,20 @@ $('#cSz').addEventListener('change',e=>{const px=+e.target.value;cDo(v=>{documen
   v.querySelectorAll('font[size="7"]').forEach(f=>{const sp=document.createElement('span');sp.style.fontSize=px+'px';sp.append(...f.childNodes);f.replaceWith(sp)});
   v.querySelectorAll('span').forEach(sp=>{if(/xxx-large/.test(sp.style.fontSize))sp.style.fontSize=px+'px'})})});
 
+/* 칸 아무 곳이나 눌러도 입력되게 */
+$('#pages').addEventListener('mousedown',e=>{const t=e.target;if(!t.closest||t.closest('.vl')||t.closest('.rz'))return;const fr=t.closest('.fr');if(!fr)return;
+  const v=fr.querySelector('.vl[contenteditable]');if(!v)return;e.preventDefault();v.focus();const s=getSelection(),rg=document.createRange();rg.selectNodeContents(v);rg.collapse(false);s.removeAllRanges();s.addRange(rg)});
+
+$('#pages').addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('.vl')||t.closest('.rz'))return;const fr=t.closest('.fr');if(!fr)return;
+  const v=fr.querySelector('.vl[contenteditable]');if(!v||document.activeElement===v)return;v.focus();const s=getSelection(),rg=document.createRange();rg.selectNodeContents(v);rg.collapse(false);s.removeAllRanges();s.addRange(rg);showPk(v,true)});
+
 /* 칸 높이 끌어서 조절 */
 let RZ=null;
 $('#pages').addEventListener('pointerdown',e=>{const rz=e.target.closest&&e.target.closest('.rz');if(!rz)return;e.preventDefault();e.stopPropagation();const fr=rz.parentElement,k=rz.dataset.rk;
-  RZ={k,y:e.clientY,h:fr.offsetHeight,z:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1,rz};rz.classList.add('on');rz.setPointerCapture(e.pointerId);snap()});
-$('#pages').addEventListener('pointermove',e=>{if(!RZ)return;const nh=Math.max(14,Math.min(400,RZ.h+(e.clientY-RZ.y)/RZ.z));RZ.nh=nh;
+  RZ={k,y:e.clientY,h:fr.offsetHeight,z:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1,rz};rz.classList.add('on');rz.setPointerCapture(e.pointerId)});
+$('#pages').addEventListener('pointermove',e=>{if(!RZ)return;if(!RZ.moved){if(Math.abs(e.clientY-RZ.y)<2)return;RZ.moved=true;snap()}const nh=Math.max(14,Math.min(400,RZ.h+(e.clientY-RZ.y)/RZ.z));RZ.nh=nh;
   $$(`#pages .fr[data-k="${RZ.k}"]`).forEach(x=>x.style.minHeight=nh+'px');alignRows($('#pages'))});
-const rzEnd=()=>{if(!RZ)return;const f=S.fields.find(x=>x.k===RZ.k);if(f&&RZ.nh){f.h=Math.round(RZ.nh);save()}RZ=null;render()};
+const rzEnd=()=>{if(!RZ)return;RZ.rz.classList.remove('on');if(!RZ.moved){RZ=null;return}const f=S.fields.find(x=>x.k===RZ.k);if(f&&RZ.nh){f.h=Math.round(RZ.nh);save()}RZ=null;render()};
 $('#pages').addEventListener('pointerup',rzEnd);$('#pages').addEventListener('pointercancel',rzEnd);
 $('#pages').addEventListener('dblclick',e=>{const rz=e.target.closest&&e.target.closest('.rz');if(!rz)return;const f=S.fields.find(x=>x.k===rz.dataset.rk);if(f&&f.h){snap();f.h=null;render();save();toast('칸 높이를 기본으로 되돌렸어요')}});
 
