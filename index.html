@@ -74,7 +74,10 @@ aside details[open]>summary::after{content:"접기"}
 .bs .b{min-height:36px;padding:0 10px;font-size:14px}
 .fb{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--ln)}
 .frow2{display:flex;gap:6px;align-items:center;padding-left:26px;margin-top:4px;font-size:13px}.frow2 .chk{min-height:32px;gap:6px}.frow2 small{color:var(--mut);font-size:12px}
-.frow .mv{flex:none;width:34px;padding:0}
+.hd{flex:none;width:28px;height:40px;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--mut);cursor:grab;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.hd:hover,.hd:focus-visible{color:var(--ink);background:var(--ac2)}.hd:active{cursor:grabbing}
+.fb{position:relative}.fb.fdg{opacity:.4}.frow2{padding-left:36px}.frow2 .chk{white-space:nowrap}
+.fb.fa::before,.fb.fz::after{content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--ac)}.fb.fa::before{top:-6px}.fb.fz::after{bottom:-2px}
 .r2{display:flex;gap:6px}.r2 small{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}.r2 .in{flex:1}.r2 .sz{flex:0 0 78px;padding:8px 4px}.fb .lst{min-height:36px;padding:0 10px;font-size:13px;flex:none}
 .ta{width:100%;min-height:110px;margin-top:6px;resize:vertical;line-height:1.5}
 .pk{position:fixed;z-index:35;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow:auto;padding:4px;display:none}
@@ -172,7 +175,7 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 .bt{border-top:1px solid #222}.bl{border-left:1px solid #222}
 .pl{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
 .prow{display:flex;gap:16px;align-items:flex-start;justify-content:safe center;max-width:100%}
-.pages.two .prow{display:contents}.gh.sp{visibility:hidden}.pages.two .gh.sp{display:none}
+.pages.two .prow{display:contents}.gh.sp{visibility:hidden}.pages.two .gh.sp,.pages.two .gh[data-g="front"]{display:none}
 .gh{flex:none;width:var(--gw);height:calc(var(--z) * var(--ph));border:2px dashed var(--ln);border-radius:10px;background:transparent;color:var(--mut);opacity:.75;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font:inherit;font-size:14px;transition:opacity .15s,border-color .15s,color .15s}
 .gh span{font-size:30px;line-height:1;font-weight:300}
 .gh:hover,.gh:focus-visible{opacity:1;border-color:var(--ac);color:var(--ac)}
@@ -618,8 +621,8 @@ $('#pages').addEventListener('dragend',()=>{dragIds=null;clearMarks();$$('.sl.dg
 let noClick=0;document.addEventListener('click',e=>{if(Date.now()<noClick){e.stopPropagation();e.preventDefault()}},true);
 function touchDrag(root,o){let T=null;
   root.addEventListener('touchstart',e=>{if(e.touches.length>1||T)return;const it=o.can(e.target);if(!it)return;const t=e.touches[0];
-    T={it,x:t.clientX,y:t.clientY,on:false,last:null};T.tm=setTimeout(()=>{if(!T)return;T.on=true;document.body.classList.add('tdrag');T.g=o.begin(it);T.g.classList.add('tg');document.body.appendChild(T.g);
-      T.g.style.left=T.x+'px';T.g.style.top=T.y+'px';try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}},380)},{passive:true});
+    T={it,x:t.clientX,y:t.clientY,on:false,last:null};if(o.delay===0)e.preventDefault();T.tm=setTimeout(()=>{if(!T)return;T.on=true;document.body.classList.add('tdrag');T.g=o.begin(it);T.g.classList.add('tg');document.body.appendChild(T.g);
+      T.g.style.left=T.x+'px';T.g.style.top=T.y+'px';try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}},o.delay??380)},{passive:false});
   root.addEventListener('touchmove',e=>{if(!T)return;const t=e.touches[0];
     if(!T.on){if(Math.hypot(t.clientX-T.x,t.clientY-T.y)>10){clearTimeout(T.tm);T=null}return}
     e.preventDefault();T.g.style.left=t.clientX+'px';T.g.style.top=t.clientY+'px';
@@ -901,8 +904,8 @@ function syncUI(){
   $$('[data-seg]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',S[sg.dataset.seg]===b.dataset.v)));
   $$('#presets button').forEach(b=>b.classList.toggle('on',b.dataset.rc===`${S.rows}x${S.cols}`));
   $('#rows').value=S.rows;$('#cols').value=S.cols;
-  $('#flist').innerHTML=S.fields.map((f,i)=>`<div class="fb"><div class="frow" style="margin:0"><input type="checkbox" data-fo="${i}" ${f.on?'checked':''} aria-label="${esc(f.label)} 표시"><input class="in" data-fl="${i}" value="${esc(f.label)}"><button class="b lst mv" data-fu="${i}" ${i?'':'disabled'} aria-label="위로">▲</button><button class="b lst mv" data-fdn="${i}" ${i<S.fields.length-1?'':'disabled'} aria-label="아래로">▼</button></div>
-    <div class="frow2">${f.k==='n'?'<small>한 칸으로 넣어요</small>':`<label class="chk"><input type="checkbox" data-fab="${i}" ${f.lab?'checked':''}> 칸 나누기 <small>[${esc(f.label)} | …]</small></label>`}<span style="flex:1"></span><button class="b lst" data-ft="${i}">목록 ${f.opts.length}</button>${f.k[0]==='x'?`<button class="b lst" data-fd="${i}">삭제</button>`:''}</div>
+  $('#flist').innerHTML=S.fields.map((f,i)=>`<div class="fb" data-fi="${i}"><div class="frow" style="margin:0"><span class="hd" draggable="true" tabindex="0" role="button" data-fh="${i}" aria-label="${esc(f.label)} 순서 바꾸기 — 끌거나 위아래 화살표" title="끌어서 순서 바꾸기">≡</span><input type="checkbox" data-fo="${i}" ${f.on?'checked':''} aria-label="${esc(f.label)} 표시"><input class="in" data-fl="${i}" value="${esc(f.label)}"></div>
+    <div class="frow2">${f.k==='n'?'<small>한 칸으로 넣어요</small>':`<label class="chk"><input type="checkbox" data-fab="${i}" ${f.lab?'checked':''}> 칸 나누기</label>`}<span style="flex:1"></span><button class="b lst" data-ft="${i}">목록 ${f.opts.length}</button>${f.k[0]==='x'?`<button class="b lst" data-fd="${i}">삭제</button>`:''}</div>
     <textarea class="in ta" data-fx="${i}" placeholder="한 줄에 하나씩 적어요" ${openF.has(i)?'':'hidden'}>${esc(f.opts.join('\n'))}</textarea></div>`).join('');
   const bk=$('#bulkK').value;$('#bulkK').innerHTML=S.fields.map(f=>`<option value="${f.k}">${esc(f.label)}</option>`).join('');if(bk)$('#bulkK').value=bk;bulkList();
 }
@@ -937,6 +940,25 @@ A.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     else if(k==='name')S.photos.sort((x,y)=>x.name.localeCompare(y.name,'ko',{numeric:true}));
     else S.photos.sort((x,y)=>x.date.localeCompare(y.date));
     render();save();toast('순서를 바꿨어요')}});
+/* 항목 순서: ≡ 끌기 */
+function moveField(from,ins){if(ins>from)ins--;if(ins===from||ins<0||ins>=S.fields.length)return false;snap();const[f]=S.fields.splice(from,1);S.fields.splice(ins,0,f);openF.clear();syncUI();render();save();return ins}
+const clrF=()=>$$('#flist .fa,#flist .fz,#flist .fdg').forEach(x=>x.classList.remove('fa','fz','fdg'));
+const fIns=(fb,y)=>{const rc=fb.getBoundingClientRect(),af=y>rc.top+rc.height/2;fb.classList.add(af?'fz':'fa');return +fb.dataset.fi+(af?1:0)};
+let fDrag=null,fAt=null;
+$('#flist').addEventListener('dragstart',e=>{const hd=e.target.closest&&e.target.closest('.hd');if(!hd){if(e.target.closest&&e.target.closest('.fb'))e.preventDefault();return}
+  fDrag=+hd.dataset.fh;e.dataTransfer.setData('text/plain','');e.dataTransfer.effectAllowed='move';const fb=hd.closest('.fb');try{e.dataTransfer.setDragImage(fb,20,20)}catch(_){}setTimeout(()=>fb.classList.add('fdg'),0)});
+$('#flist').addEventListener('dragover',e=>{if(fDrag==null)return;const fb=e.target.closest('.fb');$$('#flist .fa,#flist .fz').forEach(x=>x.classList.remove('fa','fz'));if(!fb)return;e.preventDefault();fAt=fIns(fb,e.clientY)});
+$('#flist').addEventListener('drop',e=>{if(fDrag==null)return;e.preventDefault();const f=fDrag;fDrag=null;clrF();if(fAt!=null)moveField(f,fAt);fAt=null});
+$('#flist').addEventListener('dragend',()=>{fDrag=null;fAt=null;clrF()});
+$('#flist').addEventListener('keydown',e=>{const hd=e.target.closest&&e.target.closest('.hd');if(!hd||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const i=+hd.dataset.fh,j=moveField(i,e.key==='ArrowUp'?i-1:i+2);
+  if(j!==false)A.querySelector(`[data-fh="${j}"]`)?.focus()});
+let tfFrom=null;
+touchDrag($("#flist"),{delay:0,
+  can:t=>{const hd=t.closest&&t.closest('.hd');return hd?hd.closest('.fb'):null},
+  begin:fb=>{tfFrom=+fb.dataset.fi;fb.classList.add('fdg');return ghostOf(1,S.fields[tfFrom].label,null)},
+  over:(el,t)=>{$$('#flist .fa,#flist .fz').forEach(x=>x.classList.remove('fa','fz'));const fb=el&&el.closest&&el.closest('#flist .fb');return fb?fIns(fb,t.clientY):null},
+  clear:clrF,drop:ins=>{if(tfFrom!=null)moveField(tfFrom,ins);tfFrom=null}});
+
 function bulk(all){const k=$('#bulkK').value,v=$('#bulkV').value;if(!S.photos.length)return toast('먼저 사진을 넣어 주세요');
   snap();let n=0;S.photos.forEach(p=>{if(all||!p.vals[k]){p.vals[k]=v;if(k==='d')p.dEdit=true;n++}});render();save();toast(`${n}칸에 넣었어요`)}
 $('#bulkE').onclick=()=>bulk(false);$('#bulkA').onclick=()=>bulk(true);
