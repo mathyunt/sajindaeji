@@ -384,8 +384,8 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
   <i class="sp"></i><button data-x="clear" title="서식 지우기">지우기</button>
 </div>
 <div class="toast" id="toast"></div>
-<input type="file" id="fAdd" accept="image/*" multiple hidden>
-<input type="file" id="fRep" accept="image/*" hidden>
+<input type="file" id="fAdd" accept="image/*,.heic,.heif" multiple hidden>
+<input type="file" id="fRep" accept="image/*,.heic,.heif" hidden>
 <input type="file" id="fBk" accept=".json,application/json" hidden>
 <input type="file" id="fXl" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <script>
@@ -577,12 +577,22 @@ function exifDate(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)
       if(!d&&i0[0x132])d=str(i0[0x132]);return d&&/^\d{4}:\d\d:\d\d/.test(d)?d:null}
     if((m&0xFF00)!==0xFF00)break;o+=2+v.getUint16(o+2)}}catch(e){}return null}
 const pad=n=>String(n).padStart(2,'0');
+const isHeic=f=>/hei[cf]/i.test(f.type||'')||/\.(heic|heif)$/i.test(f.name||'');
+function heicDate(buf){try{const u=new Uint8Array(buf),v=new DataView(buf);for(let i=0;i<u.length-14;i++){if(u[i]===0x45&&u[i+1]===0x78&&u[i+2]===0x69&&u[i+3]===0x66&&u[i+4]===0&&u[i+5]===0){
+  const t=i+6;if(!((u[t]===0x49&&u[t+1]===0x49)||(u[t]===0x4D&&u[t+1]===0x4D)))continue;const le=u[t]===0x49,g16=p=>v.getUint16(p,le),g32=p=>v.getUint32(p,le);
+  const rd=ifd=>{const n=g16(t+ifd),out={};for(let k=0;k<n;k++){const e=t+ifd+2+k*12;out[g16(e)]={cnt:g32(e+4),val:g32(e+8),e}}return out};
+  const str=en=>{let s='';const p=en.cnt>4?t+en.val:en.e+8;for(let k=0;k<en.cnt-1;k++)s+=String.fromCharCode(u[p+k]);return s};
+  const i0=rd(g32(t+4));let d=null;if(i0[0x8769]){const ex=rd(i0[0x8769].val);if(ex[0x9003])d=str(ex[0x9003])}if(!d&&i0[0x132])d=str(i0[0x132]);
+  if(d&&/^\d{4}:\d\d:\d\d/.test(d))return d}}}catch(e){}return null}
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 async function readFile(f){
-  const buf=await f.slice(0,262144).arrayBuffer();const ex=exifDate(buf);
+  const heic=isHeic(f),buf=await f.slice(0,heic?8388608:262144).arrayBuffer();const ex=heic?heicDate(buf):exifDate(buf);
   let key,disp;if(ex){key=ex.replace(/\D/g,'');disp=`${ex.slice(0,4)}.${ex.slice(5,7)}.${ex.slice(8,10)}`}
   else{const d=new Date(f.lastModified||Date.now());key=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;disp=`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`}
-  const url=URL.createObjectURL(f);
-  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  let url=URL.createObjectURL(f),img;
+  try{img=await loadImg(url)}catch(err){URL.revokeObjectURL(url);if(!heic)throw err;
+    await loadAny('heic2any','https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js');
+    let out=await heic2any({blob:f,toType:'image/jpeg',quality:.9});if(Array.isArray(out))out=out[0];url=URL.createObjectURL(out);img=await loadImg(url)}
   const s=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement('canvas');
   cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
   URL.revokeObjectURL(url);return {data:cv.toDataURL('image/jpeg',.88),key,disp,name:f.name.replace(/\.[^.]+$/,'')};
@@ -593,7 +603,7 @@ async function addFiles(files,replaceAt,at){
   files.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
   snap();let ok=0,bad=0;const add=[];
   for(const f of files){
-    if(files.length>3)toast(`사진 불러오는 중… ${ok+bad+1}/${files.length}`,60000);
+    if(files.length>3||isHeic(f))toast(`${isHeic(f)?'아이폰 사진(HEIC) 바꾸는 중':'사진 불러오는 중'}… ${ok+bad+1}/${files.length}`,60000);
     try{const r=await readFile(f),id='p'+(uid++);IM[id]=r.data;
       if(replaceAt!=null){const p=S.photos[replaceAt];p.id=id;p.rot=0;if(!p.vals.n||p.vals.n===p.name)p.vals.n=r.name;p.name=r.name;p.date=r.key;if(!p.dEdit)p.vals.d=fmtDate(r.key);SEL=new Set([id])}
       else add.push({id,name:r.name,date:r.key,rot:0,fit:null,vals:{n:r.name,a:'',b:'',c:'',d:fmtDate(r.key),e:''}});ok++}
@@ -601,7 +611,7 @@ async function addFiles(files,replaceAt,at){
   }
   if(add.length)S.photos.splice(at==null?S.photos.length:Math.min(at,S.photos.length),0,...add);
   render();save();
-  toast(bad?`${ok}장 넣었어요 · ${bad}장은 이 브라우저가 열 수 없는 형식이에요 (HEIC는 JPG로 바꿔 주세요)`:(replaceAt!=null?'사진을 바꿨어요':`${ok}장 넣었어요`),bad?4500:2200);
+  toast(bad?`${ok}장 넣었어요 · ${bad}장은 열 수 없는 형식이었어요`:(replaceAt!=null?'사진을 바꿨어요':`${ok}장 넣었어요`),bad?4500:2200);
 }
 const pick=()=>$('#fAdd').click();
 $('#btnAdd').onclick=pick;$('#btnAdd2').onclick=pick;
