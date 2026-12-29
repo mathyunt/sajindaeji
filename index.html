@@ -107,6 +107,7 @@ aside details[open]>summary::after{content:"접기"}
   <label class="fld"><span>공사명</span><input class="in" data-s="project" placeholder="예: ○○동 신축공사"></label>
   <label class="chk"><input type="checkbox" data-s="hT"> 페이지마다 제목 넣기</label>
   <label class="chk"><input type="checkbox" data-s="hP"> 페이지마다 공사명 넣기</label>
+  <label class="chk"><input type="checkbox" id="hideEmp"> 저장할 때 사진 없는 칸은 테두리 숨기기</label>
   <label class="chk"><input type="checkbox" data-s="pnum"> 쪽 번호 넣기 (맨 아래 가운데)</label>
 </div>
 <div class="sec"><h2>표지</h2>
@@ -216,7 +217,7 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 .ced p,.ced div{margin:0;min-height:1em}
 .ced.ed{outline:2px dashed var(--ac);outline-offset:10px;cursor:text}
 .cvbar{display:flex;gap:8px;justify-content:center;margin-top:8px}
-.toc{position:absolute;display:flex;flex-direction:column}.toc h2{margin:28px 0 26px;font-weight:700;letter-spacing:.02em;padding:0 4px}.toc .tin{display:flex;flex-direction:column}
+.sl.emp{visibility:hidden}.toc{position:absolute;display:flex;flex-direction:column}.toc h2{margin:28px 0 26px;font-weight:700;letter-spacing:.02em;padding:0 4px}.toc .tin{display:flex;flex-direction:column}
 .tcols{display:flex;gap:14px;align-items:flex-start}.tcols .tc{flex:1 1 0;min-width:0}
 .toc table{width:100%;border-collapse:collapse;table-layout:fixed}.toc th,.toc td{border:1px solid #222;padding:.5em .6em;line-height:1.35;vertical-align:middle;overflow-wrap:anywhere;word-break:keep-all}.toc thead th{border-top:2px solid #111}
 .toc th{background:#f3f3f3;font-weight:600}.toc .n{width:3.4em;text-align:center}.toc .p{width:3.8em;text-align:center}.toc td.t{text-align:left}
@@ -618,7 +619,7 @@ function pageHtml(pi,G,N,live){const cnt=S.photos.length,f=S.fields.filter(x=>x.
     ${S.pnum?`<div class="pn" style="left:${G.M}px;width:${G.W-2*G.M}px;top:${G.H-G.M-20}px">${pi+1} / ${N}</div>`:''}`;
   G.slots.forEach((s,si)=>{const i=slotIdx(pi,si,G),p=i<0?null:S.photos[i],c0=s.cells[0];
     const fh0=c0?c0.h:20,lw=s.cells.reduce((a,c)=>Math.max(a,c.lw),0)||(right?Math.min(56,(s.w-s.ph.w)*.38):Math.min(64,s.w*.28)),fs=Math.min(12.5,(right?Math.min(fh0,26):fh0)*.52);
-    h+=`<div class="sl${right?' rt':''}" data-gr="${Math.floor(si/S.cols)}" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px">
+    h+=`<div class="sl${right?' rt':''}${!live&&!p&&S.hideEmpty!==false?' emp':''}" data-gr="${Math.floor(si/S.cols)}" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px">
       <div class="ph${live&&p&&SEL.has(p.id)?' sel':''}" data-i="${i}" ${live&&p?'draggable="true"':''}${right?` style="flex:0 0 ${s.ph.w}px"`:''}>${live?(p?`<canvas data-c="${i}"></canvas>`:(i===cnt?'<span class="add">+ 사진 추가</span>':'')):''}</div>`;
     if(n){h+=`<div class="fs"${right?' style="flex:1"':''}>`;
       f.forEach(d=>{const lab=labOn(d),mh=d.h||(right?0:fh0);
@@ -1076,7 +1077,7 @@ $('#presets').innerHTML=PRE.map(([r,c])=>`<button data-rc="${r}x${c}">${r*c}장<
 $('#rows').innerHTML=$('#cols').innerHTML=[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('');
 $('#dfmt').innerHTML=DFMT.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 $$('select.sz').forEach(s=>s.innerHTML=[10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 44, 48, 56, 64].map(v=>`<option value="${v}">${v}</option>`).join(''));
-function syncUI(){try{updFn()}catch(e){}
+function syncUI(){try{updFn()}catch(e){}$('#hideEmp').checked=S.hideEmpty!==false;
   $('#tocOn').checked=!!S.toc.on;$('#tocPgc').checked=S.toc.pgc!==false;$('#tocShr').checked=!!S.toc.shrink;$$('[data-th]').forEach(el=>{if(document.activeElement!==el)el.value=S.toc.hd[+el.dataset.th]});$('#tocSet').hidden=!S.toc.on;$$('[data-t]').forEach(el=>el.value=S.toc[el.dataset.t]);
   if(document.activeElement!==$('#tocTxt'))$('#tocTxt').value=S.toc.rows.map(x=>x.p?`${x.t} | ${x.p}`:x.t).join('\n');
   $('#tocSrc').innerHTML=S.fields.map(f=>`<option value="${f.k}">${esc(f.label)}</option>`).join('');$('#tocSrc').value=S.fields.some(f=>f.k===S.toc.src)?S.toc.src:S.fields[0].k;
@@ -1166,6 +1167,7 @@ async function newDoc(copyAll){if(!db)return toast('이 브라우저에서는 �
   toast(copyAll?'복제했어요 · 지금 사본을 편집하고 있어요':'새 사진대지를 만들었어요 · 지금 설정 그대로 시작해요');if(!copyAll)$('#docName').focus()}
 $('#docNew').onclick=()=>newDoc(false);$('#docDup').onclick=()=>newDoc(true);
 $('#docSel').onchange=async e=>{const id=e.target.value;if(id===docId)return;await saveNow();docId=id;await putMeta();const d=await idb('readonly',s=>s.get('p:'+id));applyDoc(d);toast(`"${docLabel()}"로 바꿨어요`)};
+$('#hideEmp').onchange=e=>{snap();S.hideEmpty=e.target.checked;save();toast(e.target.checked?'PDF·엑셀·미리보기에서 사진 없는 칸을 숨겨요':'사진 없는 칸도 테두리를 그려요')};
 $('#fnIn').addEventListener('input',e=>{S.fileName=e.target.value;save()});
 $('#docName').addEventListener('input',e=>{S.docName=e.target.value;save()});
 $('#docDel').onclick=e=>confirm2(e.currentTarget,async()=>{if(docs.length<2)return;const gone=docId,name=docLabel();await idb('readwrite',s=>s.delete('p:'+gone));docs=docs.filter(d=>d.id!==gone);
@@ -1196,14 +1198,14 @@ async function pageCanvas(pi,G,N,sc){const host=document.createElement('div');ho
   document.body.appendChild(host);await document.fonts.ready;alignRows(host);const pg=host.firstElementChild,base=pg.getBoundingClientRect();
   const cv=document.createElement('canvas');cv.width=G.W*sc;cv.height=G.H*sc;const x=cv.getContext('2d');x.scale(sc,sc);x.fillStyle='#fff';x.fillRect(0,0,G.W,G.H);
   const R=el=>{const q=el.getBoundingClientRect();return{x:q.left-base.left,y:q.top-base.top,w:q.width,h:q.height}};
-  pg.querySelectorAll('.lb').forEach(el=>{const q=R(el);x.fillStyle=getComputedStyle(el).backgroundColor;x.fillRect(q.x,q.y,q.w,q.h)});
+  pg.querySelectorAll('.lb').forEach(el=>{if(el.closest('.emp'))return;const q=R(el);x.fillStyle=getComputedStyle(el).backgroundColor;x.fillRect(q.x,q.y,q.w,q.h)});
   for(const ph of pg.querySelectorAll('.ph')){const p=S.photos[+ph.dataset.i];if(!p||+ph.dataset.i<0)continue;const img=await getImg(p.id);const q=R(ph);if(img)drawPhoto(x,p,img,{x:q.x+3,y:q.y+3,w:q.w-6,h:q.h-6},fitOf(p))}
-  pg.querySelectorAll('.inf,.fr,.lb,.fs,.sb').forEach(el=>{const cs=getComputedStyle(el),q=R(el);
+  pg.querySelectorAll('.inf,.fr,.lb,.fs,.sb').forEach(el=>{if(el.closest('.emp'))return;const cs=getComputedStyle(el),q=R(el);
     [['Top',0],['Right',1],['Bottom',2],['Left',3]].forEach(([sd,k])=>{const w=parseFloat(cs['border'+sd+'Width']);if(!w||cs['border'+sd+'Style']==='none')return;x.fillStyle=cs['border'+sd+'Color'];
       if(k===0)x.fillRect(q.x,q.y,q.w,w);if(k===2)x.fillRect(q.x,q.y+q.h-w,q.w,w);if(k===1)x.fillRect(q.x+q.w-w,q.y,w,q.h);if(k===3)x.fillRect(q.x,q.y,w,q.h)})});
   drawTexts(x,pg,base);host.remove();return cv}
 function drawTexts(x,root,base){x.textBaseline='middle';x.textAlign='left';const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),rg=document.createRange();let nd;
-  while(nd=tw.nextNode()){const el=nd.parentElement;if(!nd.data.trim())continue;const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize),ul=ulOf(el,root);
+  while(nd=tw.nextNode()){const el=nd.parentElement;if(!nd.data.trim()||el.closest('.emp'))continue;const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize),ul=ulOf(el,root);
     x.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;x.fillStyle=cs.color;
     let run='',rx=0,ry=0,rh=0,re=0;const flush=()=>{if(run.trim()){x.fillText(run,rx,ry+rh/2);if(ul)x.fillRect(rx,ry+rh*.9,re-rx,Math.max(1,fs/16))}run=''};
     const t=nd.data;for(let i=0;i<t.length;i++){rg.setStart(nd,i);rg.setEnd(nd,i+1);const rs=rg.getClientRects();if(!rs.length)continue;const q=rs[0];
@@ -1285,9 +1287,9 @@ $('#btnXls').onclick=async()=>{busy(true);toast('엑셀 만드는 중…',60000)
       if(right){for(const fd of f)fRows.push(addRow(toPt(hk(fd.k))));pRows=fRows}
       else{const pt=toPt(sls[0]?sls[0].querySelector('.ph').offsetHeight:100),kk=Math.max(1,Math.ceil(pt/400));for(let k=0;k<kk;k++)pRows.push(addRow(pt/kk));for(const fd of f)fRows.push(addRow(toPt(hk(fd.k))))}
       for(let j=0;j<c;j++){const s=sc[j],idx=slotIdx(pi,i*c+j,G),p=idx<0?null:S.photos[idx],r0=pRows[0],r1=pRows[pRows.length-1],slEl=sls[j];
-        if(r1>r0||s.p1>s.p0)ws.mergeCells(r0,s.p0,r1,s.p1);
-        for(let rr=r0;rr<=r1;rr++)for(let cc=s.p0;cc<=s.p1;cc++)ws.getCell(rr,cc).border=B;
-        f.forEach((fd,k)=>{const rr=fRows[k],vl=slEl&&slEl.querySelector(`.fr[data-k="${fd.k}"] .vl`),runs=vl&&p?runsOf(vl,kx):[];
+        const hide=!p&&S.hideEmpty!==false;if(r1>r0||s.p1>s.p0)ws.mergeCells(r0,s.p0,r1,s.p1);
+        if(!hide)for(let rr=r0;rr<=r1;rr++)for(let cc=s.p0;cc<=s.p1;cc++)ws.getCell(rr,cc).border=B;
+        if(!hide)f.forEach((fd,k)=>{const rr=fRows[k],vl=slEl&&slEl.querySelector(`.fr[data-k="${fd.k}"] .vl`),runs=vl&&p?runsOf(vl,kx):[];
           const val=runs.length?{richText:runs}:'';
           if(s.l&&labOn(fd)){Object.assign(ws.getCell(rr,s.l),{value:fd.label,font:{...FN,size:Math.round(toPt(parseFloat(getComputedStyle(vl||host.firstElementChild).fontSize)||12)*2)/2},border:B,fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F3F3'}},alignment:{horizontal:'center',vertical:'middle',wrapText:true}});
             Object.assign(ws.getCell(rr,s.v),{value:val,font:FN,border:B,alignment:{vertical:'middle',wrapText:true,indent:1}})}
