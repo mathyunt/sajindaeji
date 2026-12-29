@@ -1168,7 +1168,12 @@ $('#docDel').onclick=e=>confirm2(e.currentTarget,async()=>{if(docs.length<2)retu
 
 /* ---------- 파일 저장 ---------- */
 let dl,dlP=(window.claude&&claude.use)?claude.use('downloads').then(d=>dl=d).catch(()=>dl=null):Promise.resolve(undefined);
-const fname=ext=>{const pj=String(S.project||'').replace(/[\\/:*?"<>|#%&{}$!'@+`=~^]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);return '사진대지'+(pj?'_'+pj:'')+'.'+ext};
+function projName(){let v=String(S.project||'').trim();
+  if(!v&&S.cover.on&&S.cover.html){const t=document.createElement('template');t.innerHTML=S.cover.html;const el=t.content.querySelector('[data-f=proj]');if(el)v=el.textContent.trim();
+    if(!v)for(const el of [...t.content.querySelectorAll('div,p,span')].reverse()){const m=(el.textContent||'').match(/공\s*사\s*명\s*[:：]\s*(.+)/);if(m&&m[1].trim()){v=m[1].trim();break}}}
+  if(!v){const f=S.fields.find(x=>/공\s*사\s*명/.test(x.label));if(f){const c=new Map();S.photos.forEach(p=>{const s=String((p.vals||{})[f.k]||'').trim();if(s)c.set(s,(c.get(s)||0)+1)});v=[...c].sort((a,b)=>b[1]-a[1])[0]?.[0]||''}}
+  return v}
+const fname=ext=>{const pj=String(projName()).replace(/[\\/:*?"<>|#%&{}$!'@+`=~^]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);return '사진대지'+(pj?'_'+pj:'')+'.'+ext};
 async function saveFile(name,data){
   if(dl===undefined&&window.claude)await Promise.race([dlP,new Promise(r=>setTimeout(r,4000))]);
   if(dl){try{const r=await dl.save({filename:name,data});toast(r.status==='saved'?`${name} 저장했어요`:'보냈어요')}
