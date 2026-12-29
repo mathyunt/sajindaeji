@@ -1168,7 +1168,7 @@ $('#docDel').onclick=e=>confirm2(e.currentTarget,async()=>{if(docs.length<2)retu
 
 /* ---------- 파일 저장 ---------- */
 let dl,dlP=(window.claude&&claude.use)?claude.use('downloads').then(d=>dl=d).catch(()=>dl=null):Promise.resolve(undefined);
-const fname=ext=>((S.project||'사진대지').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'사진대지')+'.'+ext;
+const fname=ext=>{const pj=String(S.project||'').replace(/[\\/:*?"<>|#%&{}$!'@+`=~^]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);return '사진대지'+(pj?'_'+pj:'')+'.'+ext};
 async function saveFile(name,data){
   if(dl===undefined&&window.claude)await Promise.race([dlP,new Promise(r=>setTimeout(r,4000))]);
   if(dl){try{const r=await dl.save({filename:name,data});toast(r.status==='saved'?`${name} 저장했어요`:'보냈어요')}
