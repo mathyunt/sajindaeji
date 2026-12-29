@@ -73,7 +73,7 @@ aside details[open]>summary::after{content:"접기"}
 .note{font-size:13px;color:var(--mut);margin:6px 0 0}
 .bs{display:flex;flex-wrap:wrap;gap:6px}
 .bs .b{min-height:36px;padding:0 10px;font-size:14px}
-.dbox{padding:10px;border:1px solid var(--ln);border-radius:10px;margin-bottom:12px}
+.r3{display:grid;grid-template-columns:1fr 2fr 1fr;gap:6px}.dbox{padding:10px;border:1px solid var(--ln);border-radius:10px;margin-bottom:12px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.g2 .b{min-height:38px;font-size:14px;padding:0 6px}
 .fb{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--ln)}
 .frow2{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding-left:26px;margin-top:4px;font-size:13px}.frow2 .lst{min-height:32px!important;padding:0 8px!important;font-size:12.5px!important}.frow2 .chk{min-height:32px;gap:6px}.frow2 small{color:var(--mut);font-size:12px}
@@ -135,7 +135,11 @@ aside details[open]>summary::after{content:"접기"}
   <label class="chk"><input type="checkbox" id="tocOn"> 목차 넣기 (표지 다음 쪽)</label>
   <div id="tocSet">
     <label class="fld"><span>목차 제목 · 글자 크기</span><div class="r2"><input class="in" data-t="title"><select class="in sz" data-t="tS"></select></div></label>
-    <label class="fld"><span>가운데 열 이름 · 목록 글자 크기</span><div class="r2"><input class="in" data-t="col"><select class="in sz" data-t="fs"></select></div></label>
+    <label class="fld"><span>제목 정렬</span><select class="in" data-t="al"><option value="left">왼쪽</option><option value="center">가운데</option><option value="right">오른쪽</option></select></label>
+    <label class="fld"><span>머리글 — 번호 · 내용 · 쪽</span><div class="r3"><input class="in" data-th="0"><input class="in" data-th="1"><input class="in" data-th="2"></div></label>
+    <label class="chk"><input type="checkbox" id="tocPgc"> 쪽 칸 넣기</label>
+    <label class="fld"><span>단 나누기 · 목록 글자 크기</span><div class="r2"><select class="in" data-t="cols"><option value="auto">자동 (한 쪽에 맞게 1~3단)</option><option value="1">1단</option><option value="2">2단</option><option value="3">3단</option></select><select class="in sz" data-t="fs"></select></div></label>
+    <label class="chk"><input type="checkbox" id="tocShr"> 한 쪽에 안 들어가면 글자를 조금 줄이기</label>
     <label class="fld"><span>사진 칸에서 자동으로 채우기</span><div class="r2"><select class="in" id="tocSrc"></select><button class="b" id="tocFill" style="flex:none">채우기</button></div></label>
     <label class="fld"><span>목차 내용 — 한 줄에 하나씩, 쪽은 | 뒤에</span><textarea class="in ta" id="tocTxt" placeholder="예: 언양읍 바람막이 철거 | 1&#10;삼남읍 바람막이 철거 | 2~3"></textarea></label>
     <p class="note">"채우기"를 누르면 고른 칸(예: 위치)에 적힌 내용을 순서대로 모아 처음과 끝 쪽 번호까지 넣어 줘요. 넣은 뒤에도 위 칸에서 바로 고칠 수 있어요.</p>
@@ -208,9 +212,12 @@ main{padding:16px max(2vw,12px) 120px}@media(min-width:901px){main{padding-right
 .ced p,.ced div{margin:0;min-height:1em}
 .ced.ed{outline:2px dashed var(--ac);outline-offset:10px;cursor:text}
 .cvbar{display:flex;gap:8px;justify-content:center;margin-top:8px}
-.toc{position:absolute;display:flex;flex-direction:column}.toc h2{margin:28px 0 26px;text-align:center;font-weight:700;letter-spacing:.02em}
-.toc table{width:100%;border-collapse:collapse;border-top:2px solid #111}.toc th,.toc td{border-bottom:1px solid #222;padding:8px 10px;line-height:1.35;vertical-align:middle}
-.toc th{background:#f3f3f3;font-weight:600}.toc .n{width:56px;text-align:center}.toc .p{width:80px;text-align:center}.toc td.t{text-align:left}
+.toc{position:absolute;display:flex;flex-direction:column}.toc h2{margin:28px 0 26px;font-weight:700;letter-spacing:.02em;padding:0 4px}.toc .tin{display:flex;flex-direction:column}
+.tcols{display:flex;gap:14px;align-items:flex-start}.tcols .tc{flex:1 1 0;min-width:0}
+.toc table{width:100%;border-collapse:collapse;table-layout:fixed}.toc th,.toc td{border:1px solid #222;padding:.5em .6em;line-height:1.35;vertical-align:middle;overflow-wrap:anywhere;word-break:keep-all}.toc thead th{border-top:2px solid #111}
+.toc th{background:#f3f3f3;font-weight:600}.toc .n{width:3.4em;text-align:center}.toc .p{width:3.8em;text-align:center}.toc td.t{text-align:left}
+.toc [contenteditable]{cursor:text;min-height:1.35em}.toc [contenteditable]:hover{background:rgba(59,130,246,.06)}.toc [contenteditable]:focus{outline:2px solid #3b82f6;outline-offset:-2px;background:#fff}
+.toc h2 [contenteditable]{display:inline-block;min-width:2em;padding:0 4px}
 .etb{position:sticky;top:64px;z-index:15;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;margin:0 auto 12px;max-width:820px;background:var(--pn);border:1px solid var(--ac);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 .etb[hidden]{display:none}.etb .b{min-height:38px;padding:0 10px;font-size:14px}.etb select{width:84px;min-height:38px;padding:4px}
 .etb small{flex-basis:100%;color:var(--mut);font-size:12.5px}
@@ -441,17 +448,29 @@ function syncCover(old){if(S.cover.html==null)return;const now=coverVals(),t=doc
       if(k==='proj'&&!old.proj&&nd.data.trim()===String(S.cover.pre).trim()){nd.data=nd.data.replace(/\s*$/,'')+' '+now[k];ch=true;break}}}
   if(ch)S.cover.html=t.innerHTML}
 const coverHtml=()=>S.cover.html!=null?S.cover.html:coverGen();
-function tocPages(G){if(!S.toc.on)return [];const rh=S.toc.fs*1.35+17,head=S.toc.tS*1.5+54+(S.toc.fs*1.35+17),per=Math.max(4,Math.floor((G.H-2*G.M-head-10)/rh)),rows=S.toc.rows.length?S.toc.rows:[{t:'',p:''}],out=[];
-  for(let i=0;i<rows.length;i+=per)out.push(rows.slice(i,i+per).map((x,j)=>({...x,n:i+j+1})));return out}
-function tocHtml(G,rows,k,live){return `<div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(fc())}${live?'':';box-shadow:none'}"><div class="toc" style="left:${G.M}px;top:${G.M}px;width:${G.W-2*G.M}px;height:${G.H-2*G.M}px">
-  ${k===0?`<h2 style="font-size:${S.toc.tS}px">${esc(S.toc.title)}</h2>`:`<h2 style="font-size:${S.toc.tS}px">${esc(S.toc.title)} <small style="font-size:.5em;font-weight:400">(계속)</small></h2>`}
-  <table style="font-size:${S.toc.fs}px"><thead><tr><th class="n">번호</th><th>${esc(S.toc.col)}</th><th class="p">쪽</th></tr></thead><tbody>
-  ${rows.map(x=>`<tr><td class="n">${x.t?x.n:''}</td><td class="t">${esc(x.t)}</td><td class="p">${esc(x.p)}</td></tr>`).join('')}</tbody></table></div></div>`}
+let TOCC={k:'',v:null};const tocCols=()=>S.toc.cols==='auto'?[1,2,3]:[+S.toc.cols||1];
+function tocSplit(rows,n){const per=Math.ceil(rows.length/n),out=[];for(let i=0;i<n;i++){const c=rows.slice(i*per,(i+1)*per);if(c.length||!i)out.push(c)}return out}
+function tocPages(G){if(!S.toc.on)return [];const rows=(S.toc.rows.length?S.toc.rows:[{t:'',p:''}]).map((x,i)=>({...x,n:i+1,ri:S.toc.rows.length?i:-1}));
+  const key=JSON.stringify([G.W,G.H,G.M,S.toc,fc()]);if(TOCC.k===key)return TOCC.v;
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-30000px;top:0;visibility:hidden';document.body.appendChild(host);const avail=G.H-2*G.M;
+  const fits=(chunk,n,fs)=>{host.innerHTML=tocHtml(G,{fs,cols:tocSplit(chunk,n)},0,false);return host.querySelector('.tin').getBoundingClientRect().height<=avail+.5};
+  const cs=tocCols(),mx=cs[cs.length-1],f0=S.toc.fs,fmin=S.toc.shrink?Math.max(9,Math.round(f0*.7)):f0;let out=null;
+  for(let fs=f0;fs>=fmin&&!out;fs--)for(const n of (fs===f0?cs:[mx]))if(fits(rows,n,fs)){out=[{fs,cols:tocSplit(rows,n)}];break}
+  if(!out){out=[];let i=0;while(i<rows.length){let lo=1,hi=rows.length-i;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(fits(rows.slice(i,i+m),mx,fmin))lo=m;else hi=m-1}
+    const ch=rows.slice(i,i+lo),nb=cs.find(n=>n===mx||fits(ch,n,fmin));out.push({fs:fmin,cols:tocSplit(ch,nb)});i+=lo}}
+  host.remove();TOCC={k:key,v:out};return out}
+function tocHtml(G,pg,k,live){const T=S.toc,hd=T.hd,ce=a=>live?` contenteditable="true" spellcheck="false" ${a}`:'',pc=T.pgc!==false;
+  const tbl=rows=>`<div class="tc"><table><thead><tr><th class="n"${ce('data-te="h0"')}>${esc(hd[0])}</th><th${ce('data-te="h1"')}>${esc(hd[1])}</th>${pc?`<th class="p"${ce('data-te="h2"')}>${esc(hd[2])}</th>`:''}</tr></thead><tbody>
+    ${rows.map(x=>`<tr><td class="n">${x.t?x.n:''}</td><td class="t"${ce(`data-te="t" data-r="${x.ri}"`)}>${esc(x.t)}</td>${pc?`<td class="p"${ce(`data-te="p" data-r="${x.ri}"`)}>${esc(x.p)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(fc())}${live?'':';box-shadow:none'}"><div class="toc" style="left:${G.M}px;top:${G.M}px;width:${G.W-2*G.M}px;height:${G.H-2*G.M}px"><div class="tin">
+  <h2 style="font-size:${T.tS}px;text-align:${T.al||'center'}"><span${k?'':ce('data-te="title"')}>${esc(T.title)}</span>${k?' <small style="font-size:.5em;font-weight:400">(계속)</small>':''}</h2>
+  <div class="tcols" style="font-size:${pg.fs}px">${pg.cols.map(tbl).join('')}</div></div></div></div>`}
 async function tocCanvas(G,rows,k,sc){const host=document.createElement('div');host.style.cssText='position:fixed;left:-30000px;top:0';host.innerHTML=tocHtml(G,rows,k,false);document.body.appendChild(host);await document.fonts.ready;
   const pg=host.firstElementChild,base=pg.getBoundingClientRect(),cv=document.createElement('canvas');cv.width=G.W*sc;cv.height=G.H*sc;const x=cv.getContext('2d');x.scale(sc,sc);x.fillStyle='#fff';x.fillRect(0,0,G.W,G.H);
   const R=el=>{const q=el.getBoundingClientRect();return{x:q.left-base.left,y:q.top-base.top,w:q.width,h:q.height}};
   pg.querySelectorAll('th').forEach(el=>{const q=R(el);x.fillStyle='#f3f3f3';x.fillRect(q.x,q.y,q.w,q.h)});
-  pg.querySelectorAll('table,th,td').forEach(el=>{const cs=getComputedStyle(el),q=R(el);[['Top',0],['Bottom',2]].forEach(([sd,k2])=>{const w=parseFloat(cs['border'+sd+'Width']);if(!w||cs['border'+sd+'Style']==='none')return;x.fillStyle=cs['border'+sd+'Color'];x.fillRect(q.x,k2?q.y+q.h-w:q.y,q.w,w)})});
+  pg.querySelectorAll('th,td').forEach(el=>{const cs=getComputedStyle(el),q=R(el);['Top','Bottom','Left','Right'].forEach(sd=>{const w=parseFloat(cs['border'+sd+'Width']);if(!w||cs['border'+sd+'Style']==='none')return;x.fillStyle=cs['border'+sd+'Color'];
+    if(sd==='Top')x.fillRect(q.x,q.y,q.w,w);else if(sd==='Bottom')x.fillRect(q.x,q.y+q.h-w,q.w,w);else if(sd==='Left')x.fillRect(q.x,q.y,w,q.h);else x.fillRect(q.x+q.w-w,q.y,w,q.h)})});
   drawTexts(x,pg,base);host.remove();return cv}
 function tocFill(k){const G=geo(),m=new Map();S.photos.forEach((p,i)=>{const v=String((p.vals||{})[k]||'').trim();if(!v)return;const pg=(S.lead||0)+Math.floor(i/G.per)+1;const o=m.get(v);if(o)o.b=pg;else m.set(v,{a:pg,b:pg})});
   return [...m].map(([t,o])=>({t,p:o.a===o.b?String(o.a):`${o.a}~${o.b}`}))}
@@ -461,12 +480,12 @@ function fmtDate(key,f=S.dfmt){if(!key||key.length<8)return'';const y=+key.slice
 const PAPER={A4:[794,1123],A3:[1123,1587],B4:[971,1376],LT:[816,1056]};
 const XP={A4:[9,8.27,11.69],A3:[8,11.69,16.54],B4:[12,10.12,14.33],LT:[1,8.5,11]};
 const _d=new Date();
-const DEF={toc:{on:false,title:'목 차',tS:26,col:'공사명',fs:15,src:'b',rows:[]},title:'사 진 대 지',project:'',pnum:true,hT:true,hP:true,
+const DEF={toc:{on:false,title:'목 차',tS:26,col:'공사명',fs:15,src:'b',rows:[],hd:['번호','공사명','쪽'],al:'center',cols:'auto',shrink:true,pgc:true},title:'사 진 대 지',project:'',pnum:true,hT:true,hP:true,
   cover:{on:false,title:'사 진 대 지',tS:32,pre:'공사명 :',pS:20,sub:'',sS:15,date:`${_d.getFullYear()}년 ${_d.getMonth()+1}월`,dS:16,com:'회사명',cS:20,g1:1,g2:11,g3:6,font:'',html:null},showLabel:false,lv:2,paper:'A4',font:'pre',orient:'p',rows:3,cols:2,desc:'below',fit:'contain',fnDesc:false,
   dfmt:'ko',fields:[{k:'n',label:'파일명',on:true,opts:[]},{k:'a',label:'공종',on:false,opts:['토공사','철근공사','거푸집공사','콘크리트 타설','조적공사','방수공사','미장공사','타일공사','도장공사','전기공사','설비공사','안전교육']},
     {k:'b',label:'위치',on:false,opts:[]},{k:'c',label:'내용',on:false,opts:['작업 전','작업 중','작업 후','검측','자재 반입']},{k:'d',label:'일자',on:false,opts:[]},{k:'e',label:'비고',on:false,opts:[]}],photos:[]};
 function fixS(){
-  S.toc={...JSON.parse(JSON.stringify(DEF.toc)),...(S.toc||{})};if(!Array.isArray(S.toc.rows))S.toc.rows=[];
+  S.toc={...JSON.parse(JSON.stringify(DEF.toc)),...(S.toc||{})};if(!Array.isArray(S.toc.rows))S.toc.rows=[];if(!Array.isArray(S.toc.hd)||S.toc.hd.length<3)S.toc.hd=['번호',S.toc.col||'공사명','쪽'];
   S.cover={...JSON.parse(JSON.stringify(DEF.cover)),...(S.cover||{})};if(S.cover.html!=null)S.cover.html=clean(S.cover.html);if(S.hT==null)S.hT=true;if(S.hP==null)S.hP=true;
   if(!S.fields.some(f=>f.k==='n')){S.fields.forEach(f=>f.on=false);S.fields.unshift({k:'n',label:'파일명',on:true,opts:[]})}
   if(!S.fields.some(f=>f.k==='e'))S.fields.push({k:'e',label:'비고',on:false,opts:[]});
@@ -568,7 +587,7 @@ function render(){
   const LD=S.lead||0,SP='<div class="gh sp" aria-hidden="true"></div>',GF='<button class="gh" data-g="front"><span>+</span>페이지 추가</button>';
   if(S.cover.on)h+=`<div class="prow">${SP}<div>    <div class="pw"><div class="pg" style="width:${G.W}px;height:${G.H}px;font-family:${esc(cfc())}"><div class="cov" style="left:${G.M}px;top:${G.M}px;width:${G.W-2*G.M}px;height:${G.H-2*G.M}px">
     <div class="ced${editing?' ed':''}" id="ced" ${editing?'contenteditable="true" spellcheck="false"':'title="두 번 누르면 편집"'}>${coverHtml()}</div></div></div></div><div class="pl">표지</div><div class="cvbar"><button class="b${editing?' p':''}" id="cvEdit">${editing?'편집 끝내기':'표지 편집'}</button>${S.cover.html!=null?'<button class="b" id="cvReset">설정값으로 다시 만들기</button>':''}${S.toc.on?'':'<button class="b" data-g="toc">+ 목차 추가</button>'}</div></div>${GF}</div>`;
-  tocPages(G).forEach((rows,k)=>{h+=`<div class="prow">${SP}<div><div class="pw" data-toc="${k}" title="설정의 목차 칸에서 고쳐요">${tocHtml(G,rows,k,true)}</div><div class="pl">목차${k?` ${k+1}`:''}</div>${k===0?'<div class="cvbar"><button class="b" data-g="tocedit">목차 고치기</button><button class="b" data-g="tocoff">목차 빼기</button></div>':''}</div>${SP}</div>`});
+  tocPages(G).forEach((rows,k)=>{h+=`<div class="prow">${SP}<div><div class="pw" data-toc="${k}" title="글자를 눌러 바로 고칠 수 있어요">${tocHtml(G,rows,k,true)}</div><div class="pl">목차${k?` ${k+1}`:''}</div>${k===0?'<div class="cvbar"><button class="b" data-g="tocedit">목차 고치기</button><button class="b" data-g="tocoff">목차 빼기</button></div>':''}</div>${SP}</div>`});
   for(let pi=0;pi<N;pi++){
     h+=`<div class="prow">${pi===0?(S.cover.on?GF:'<button class="gh" data-g="cover"><span>+</span>표지 넣기</button>'):SP}<div><div class="pw">${pageHtml(pi,G,N,true)}`;
     h+=`</div><div class="pl">${pi+1}쪽${pi<LD?' · <button class="lk" data-g="delfront">빈 쪽 삭제</button>':(pi===N-1&&pi-LD>0&&pi-LD>=needPages(G)?' · <button class="lk" data-g="delend">빈 쪽 삭제</button>':'')}</div></div>${pi===N-1?'<button class="gh" data-g="end"><span>+</span>페이지 추가</button>':SP}</div>`;
@@ -980,13 +999,23 @@ $('#pages').addEventListener('click',e=>{const id=e.target.closest('button')?.id
 function tocOn(on){snap();S.toc.on=on;if(on&&!S.toc.rows.length){const best=['b','a','c','n'].find(k=>S.photos.some(p=>String(p.vals[k]||'').trim()));if(best){S.toc.src=best;S.toc.rows=tocFill(best)}}
   syncUI();render();save();if(on){toast(S.toc.rows.length?`목차를 넣었어요 · ${S.fields.find(f=>f.k===S.toc.src)?.label||''} 칸 내용으로 채웠어요`:'목차를 넣었어요 · 설정의 목차 칸에 내용을 적어 주세요');$('#tocSet').scrollIntoView({block:'center',behavior:'smooth'})}}
 $('#tocOn').onchange=e=>tocOn(e.target.checked);
+$('#tocPgc').onchange=e=>{snap();S.toc.pgc=e.target.checked;render();save()};$('#tocShr').onchange=e=>{snap();S.toc.shrink=e.target.checked;render();save()};
+$$('[data-th]').forEach(el=>{el.addEventListener('focus',()=>{pend=JSON.stringify(S)});el.addEventListener('input',()=>{flushPend();S.toc.hd[+el.dataset.th]=el.value;if(el.dataset.th==='1')S.toc.col=el.value;render();save()})});
 $('#tocFill').onclick=()=>{const k=$('#tocSrc').value,rows=tocFill(k);if(!rows.length)return toast('그 칸에 적힌 내용이 없어요');snap();S.toc.src=k;S.toc.rows=rows;syncUI();render();save();toast(`목차 ${rows.length}줄을 채웠어요`)};
 $('#tocTxt').addEventListener('focus',()=>{pend=JSON.stringify(S)});
 $('#tocTxt').addEventListener('input',e=>{flushPend();S.toc.rows=e.target.value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)\s*\|\s*([^|]*)$/);return m?{t:m[1].trim(),p:m[2].trim()}:{t:l,p:''}});render();save()});
 $$('[data-t]').forEach(el=>el.addEventListener('input',()=>{flushPend();const k=el.dataset.t;S.toc[k]=/S$|^fs$/.test(k)?+el.value:el.value;render();save()}));
 $('#pages').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-g]')?.dataset.g;
   if(g==='toc')tocOn(true);if(g==='tocoff')tocOn(false);if(g==='tocedit'){if($('#setD'))$('#setD').open=true;$('#tocTxt').scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>$('#tocTxt').focus(),350)}});
-$('#pages').addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('[data-toc]')){if($('#setD'))$('#setD').open=true;$('#tocTxt').scrollIntoView({block:'center'});$('#tocTxt').focus()}});
+/* 목차 페이지에서 바로 고치기 */
+const tocEl=e=>e.target.closest&&e.target.closest('[data-te]');
+$('#pages').addEventListener('focusin',e=>{if(tocEl(e))pend=JSON.stringify(S)});
+$('#pages').addEventListener('input',e=>{const el=tocEl(e);if(!el)return;flushPend();const t=el.dataset.te,v=el.textContent.replace(/\s+/g,' ').trim();
+  if(t==='title')S.toc.title=v;else if(t[0]==='h'){S.toc.hd[+t[1]]=v;if(t==='h1')S.toc.col=v}
+  else{let r=+el.dataset.r;if(r<0){S.toc.rows=[{t:'',p:''}];r=0;el.dataset.r=0;$$('[data-te][data-r="-1"]').forEach(x=>x.dataset.r=0)}if(S.toc.rows[r])S.toc.rows[r][t]=v}save()});
+$('#pages').addEventListener('keydown',e=>{const el=tocEl(e);if(!el||e.key!=='Enter')return;e.preventDefault();const all=$$('#pages [data-te]'),i=all.indexOf(el),nx=all.slice(i+1).find(x=>x.dataset.te===el.dataset.te);if(nx){nx.focus();getSelection().selectAllChildren(nx);getSelection().collapseToEnd()}else el.blur()});
+$('#pages').addEventListener('paste',e=>{if(!tocEl(e))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData.getData('text/plain')||'').replace(/\s+/g,' '))});
+$('#pages').addEventListener('focusout',e=>{if(!tocEl(e))return;setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('[data-te]'))return;S.toc.rows=S.toc.rows.filter(x=>x.t||x.p);render();syncUI()},0)});
 
 /* ---------- 표지 편집 ---------- */
 let editing=false,savedR=null;
@@ -1044,7 +1073,7 @@ $('#rows').innerHTML=$('#cols').innerHTML=[1,2,3,4,5].map(n=>`<option value="${n
 $('#dfmt').innerHTML=DFMT.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 $$('select.sz').forEach(s=>s.innerHTML=[10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 44, 48, 56, 64].map(v=>`<option value="${v}">${v}</option>`).join(''));
 function syncUI(){
-  $('#tocOn').checked=!!S.toc.on;$('#tocSet').hidden=!S.toc.on;$$('[data-t]').forEach(el=>el.value=S.toc[el.dataset.t]);
+  $('#tocOn').checked=!!S.toc.on;$('#tocPgc').checked=S.toc.pgc!==false;$('#tocShr').checked=!!S.toc.shrink;$$('[data-th]').forEach(el=>{if(document.activeElement!==el)el.value=S.toc.hd[+el.dataset.th]});$('#tocSet').hidden=!S.toc.on;$$('[data-t]').forEach(el=>el.value=S.toc[el.dataset.t]);
   if(document.activeElement!==$('#tocTxt'))$('#tocTxt').value=S.toc.rows.map(x=>x.p?`${x.t} | ${x.p}`:x.t).join('\n');
   $('#tocSrc').innerHTML=S.fields.map(f=>`<option value="${f.k}">${esc(f.label)}</option>`).join('');$('#tocSrc').value=S.fields.some(f=>f.k===S.toc.src)?S.toc.src:S.fields[0].k;
   $('#dfmt').value=S.dfmt||'ko';
@@ -1228,13 +1257,9 @@ $('#btnXls').onclick=async()=>{busy(true);toast('엑셀 만드는 중…',60000)
     cb.blocks.forEach(b=>{const rr=addRow(Math.max(8,b.h*.75));if(NC>1)ws.mergeCells(rr,1,rr,NC);const txt=b.runs.map(x=>x.text).join('');
       Object.assign(ws.getCell(rr,1),{value:txt.trim()?{richText:b.runs}:'',alignment:{horizontal:b.al,vertical:'middle'}})});
     endPage();ws.getRow(cur).addPageBreak()}
-  {const tp=tocPages(G),fsz=Math.round(S.toc.fs*.75*2)/2,rhp=Math.max(16,S.toc.fs*1.35+17)*.75;
-    tp.forEach((rows,k)=>{addRow(20);const tr=addRow(S.toc.tS*1.5*.75+8);if(NC>1)ws.mergeCells(tr,1,tr,NC);Object.assign(ws.getCell(tr,1),{value:S.toc.title+(k?' (계속)':''),font:{...FN,size:Math.round(S.toc.tS*.75),bold:true},alignment:{horizontal:'center',vertical:'middle'}});addRow(14);
-      const put=(rr,a,b,c,hd)=>{const st={font:{...FN,size:fsz,bold:!!hd},border:{bottom:{style:'thin'},...(hd?{top:{style:'medium'}}:{})},alignment:{vertical:'middle',wrapText:true},...(hd?{fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F3F3'}}}:{})};
-        if(NC>=3){if(NC-1>2)ws.mergeCells(rr,2,rr,NC-1);Object.assign(ws.getCell(rr,1),{...st,value:a,alignment:{...st.alignment,horizontal:'center'}});Object.assign(ws.getCell(rr,2),{...st,value:b,alignment:{...st.alignment,horizontal:hd?'center':'left',indent:hd?0:1}});
-          Object.assign(ws.getCell(rr,NC),{...st,value:c,alignment:{...st.alignment,horizontal:'center'}});for(let cc=3;cc<NC;cc++)ws.getCell(rr,cc).border=st.border}
-        else{if(NC>1)ws.mergeCells(rr,1,rr,NC);Object.assign(ws.getCell(rr,1),{...st,value:hd?`${a}  ${b}  ${c}`:`${a}. ${b}   ${c}`})}};
-      put(addRow(rhp),'번호',S.toc.col,'쪽',true);rows.forEach(x=>put(addRow(rhp),x.t?x.n:'',x.t,x.p,false));endPage();ws.getRow(cur).addPageBreak()})}
+  {/* 목차는 엑셀 열 너비가 사진 칸에 맞춰져 있어서, 화면과 똑같은 그림으로 넣어요 */const tp=tocPages(G);
+    for(let k=0;k<tp.length;k++){const cv=await tocCanvas(G,tp[k],k,2.2),id=wb.addImage({base64:cv.toDataURL('image/jpeg',.92),extension:'jpeg'}),s0=Math.min(PW/G.W,PH/G.H),w=G.W*s0,hh=G.H*s0;
+      const r0=cur+1;let left=hh*.75;while(left>0){addRow(Math.min(300,left));left-=300}ws.addImage(id,{tl:anc(1,r0,(PW-w)/2,0),ext:{width:w,height:hh},editAs:'oneCell'});endPage();ws.getRow(cur).addPageBreak()}}
   for(let pi=0;pi<N;pi++){
     if(S.hT){const t=addRow(30);if(NC>1)ws.mergeCells(t,1,t,NC);Object.assign(ws.getCell(t,1),{value:S.title,font:{...FN,size:18,bold:true},alignment:{horizontal:'center',vertical:'middle'}})}
     if(S.hP){const ir=addRow(22);if(NC>1)ws.mergeCells(ir,1,ir,NC);
@@ -1360,7 +1385,7 @@ $('#fBk').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 (async()=>{if(matchMedia('(max-width:900px)').matches)$('#setD').open=false;
   syncUI();render();await openDb();
   if(db){const d=await loadDocs();if(d&&d.S)applyDoc(d);else renderDocs()}
-  document.fonts&&document.fonts.ready.then(render);
+  document.fonts&&document.fonts.ready.then(()=>{TOCC.k='';render()});document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{TOCC.k='';render()});
 })();
 }
 </script>
