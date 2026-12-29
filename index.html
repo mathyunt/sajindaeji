@@ -162,6 +162,10 @@ aside details[open]>summary::after{content:"접기"}
   <p class="note" style="margin:-4px 0 8px">사진 한 장만 바꾸려면 사진을 누르고 아래 도구 막대에서, 자르기·크기 조절은 사진을 두 번 누르거나 "편집"에서 해요.</p>
   <div class="bs" style="margin-top:8px"><button class="b" data-sort="name">파일명순</button><button class="b" data-sort="date">촬영일순</button><button class="b" data-sort="rev">순서 뒤집기</button></div>
 </div>
+<div class="sec"><h2>저장 파일 이름</h2>
+  <label class="fld"><span>파일 이름 (비우면 자동으로 사진대지_공사명)</span><input class="in" id="fnIn" placeholder="사진대지_공사명"></label>
+  <p class="note" id="fnPv" style="margin:-2px 0 0"></p>
+</div>
 <div class="sec"><h2>백업</h2>
   <div class="bs"><button class="b" id="bkS">백업 파일 저장</button><button class="b" id="bkL">백업 불러오기</button></div>
   <p class="note">작업은 이 브라우저에 자동 저장되고 사진은 어디에도 올라가지 않아요. 다른 기기로 옮기려면 백업 파일을 쓰세요.</p>
@@ -506,7 +510,7 @@ let docId=null,docs=[];
 const docLabel=()=>(S.docName||'').trim()||(S.project||'').trim()||'이름 없는 사진대지';
 async function saveNow(){clearTimeout(svT);if(!db||!docId)return;const imgs={};S.photos.forEach(p=>imgs[p.id]=IM[p.id]);await idb('readwrite',s=>s.put({S,imgs},'p:'+docId));
   const d=docs.find(x=>x.id===docId);if(d){d.name=docLabel();d.updated=Date.now();d.count=S.photos.length}await putMeta();renderDocs()}
-function save(){clearTimeout(svT);svT=setTimeout(saveNow,700)}
+function save(){clearTimeout(svT);svT=setTimeout(saveNow,700);try{updFn()}catch(e){}}
 async function putMeta(){if(db)await idb('readwrite',s=>{s.put(docs,'list');s.put(docId,'active')})}
 function renderDocs(){const sel=$('#docSel');if(!sel)return;sel.innerHTML=docs.slice().sort((a,b)=>b.updated-a.updated).map(d=>{const t=new Date(d.updated||Date.now());
   return `<option value="${d.id}">${esc(d.name||'이름 없는 사진대지')} · ${d.count||0}장 · ${t.getMonth()+1}/${t.getDate()}</option>`}).join('');sel.value=docId;
@@ -1072,7 +1076,7 @@ $('#presets').innerHTML=PRE.map(([r,c])=>`<button data-rc="${r}x${c}">${r*c}장<
 $('#rows').innerHTML=$('#cols').innerHTML=[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('');
 $('#dfmt').innerHTML=DFMT.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 $$('select.sz').forEach(s=>s.innerHTML=[10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 44, 48, 56, 64].map(v=>`<option value="${v}">${v}</option>`).join(''));
-function syncUI(){
+function syncUI(){try{updFn()}catch(e){}
   $('#tocOn').checked=!!S.toc.on;$('#tocPgc').checked=S.toc.pgc!==false;$('#tocShr').checked=!!S.toc.shrink;$$('[data-th]').forEach(el=>{if(document.activeElement!==el)el.value=S.toc.hd[+el.dataset.th]});$('#tocSet').hidden=!S.toc.on;$$('[data-t]').forEach(el=>el.value=S.toc[el.dataset.t]);
   if(document.activeElement!==$('#tocTxt'))$('#tocTxt').value=S.toc.rows.map(x=>x.p?`${x.t} | ${x.p}`:x.t).join('\n');
   $('#tocSrc').innerHTML=S.fields.map(f=>`<option value="${f.k}">${esc(f.label)}</option>`).join('');$('#tocSrc').value=S.fields.some(f=>f.k===S.toc.src)?S.toc.src:S.fields[0].k;
@@ -1157,11 +1161,12 @@ let newT=0;$('#newP').onclick=e=>{const b=e.target;
   if(Date.now()-newT>3000){newT=Date.now();b.textContent='한 번 더 누르면 비워요';setTimeout(()=>b.textContent='비우기',3000);return}
   snap();S.photos=[];S.project='';S.minPages=0;S.lead=0;S.toc.rows=[];SEL.clear();syncUI();render();save();b.textContent='비우기';newT=0;toast('이 사진대지를 비웠어요 · 되돌리기로 살릴 수 있어요')};
 async function newDoc(copyAll){if(!db)return toast('이 브라우저에서는 여러 사진대지를 저장할 수 없어요');await saveNow();const base=JSON.parse(JSON.stringify(S)),imgs={};
-  if(copyAll){base.photos.forEach(p=>imgs[p.id]=IM[p.id]);base.docName=docLabel()+' 사본'}else{Object.assign(base,{photos:[],project:'',minPages:0,lead:0,docName:''});base.toc.rows=[];base.cover.html=null;delete base.prevSet}
+  if(copyAll){base.photos.forEach(p=>imgs[p.id]=IM[p.id]);base.docName=docLabel()+' 사본'}else{Object.assign(base,{photos:[],project:'',minPages:0,lead:0,docName:'',fileName:''});base.toc.rows=[];base.cover.html=null;delete base.prevSet}
   docId='d'+Date.now().toString(36);docs.push({id:docId,name:'',updated:Date.now(),count:base.photos.length});applyDoc({S:base,imgs});await saveNow();
   toast(copyAll?'복제했어요 · 지금 사본을 편집하고 있어요':'새 사진대지를 만들었어요 · 지금 설정 그대로 시작해요');if(!copyAll)$('#docName').focus()}
 $('#docNew').onclick=()=>newDoc(false);$('#docDup').onclick=()=>newDoc(true);
 $('#docSel').onchange=async e=>{const id=e.target.value;if(id===docId)return;await saveNow();docId=id;await putMeta();const d=await idb('readonly',s=>s.get('p:'+id));applyDoc(d);toast(`"${docLabel()}"로 바꿨어요`)};
+$('#fnIn').addEventListener('input',e=>{S.fileName=e.target.value;save()});
 $('#docName').addEventListener('input',e=>{S.docName=e.target.value;save()});
 $('#docDel').onclick=e=>confirm2(e.currentTarget,async()=>{if(docs.length<2)return;const gone=docId,name=docLabel();await idb('readwrite',s=>s.delete('p:'+gone));docs=docs.filter(d=>d.id!==gone);
   docId=docs.slice().sort((a,b)=>b.updated-a.updated)[0].id;await putMeta();applyDoc(await idb('readonly',s=>s.get('p:'+docId)));toast(`"${name}"을(를) 지웠어요`)});
@@ -1173,7 +1178,8 @@ function projName(){let v=String(S.project||'').trim();
     if(!v)for(const el of [...t.content.querySelectorAll('div,p,span')].reverse()){const m=(el.textContent||'').match(/공\s*사\s*명\s*[:：]\s*(.+)/);if(m&&m[1].trim()){v=m[1].trim();break}}}
   if(!v){const f=S.fields.find(x=>/공\s*사\s*명/.test(x.label));if(f){const c=new Map();S.photos.forEach(p=>{const s=String((p.vals||{})[f.k]||'').trim();if(s)c.set(s,(c.get(s)||0)+1)});v=[...c].sort((a,b)=>b[1]-a[1])[0]?.[0]||''}}
   return v}
-const fname=ext=>{const pj=String(projName()).replace(/[\\/:*?"<>|#%&{}$!'@+`=~^]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);return '사진대지'+(pj?'_'+pj:'')+'.'+ext};
+function updFn(){const pv=$('#fnPv');if(pv)pv.textContent='지금 저장하면 → '+fname('pdf').replace(/\.pdf$/,'')+' (.pdf / .xlsx)';const i=$('#fnIn');if(i&&document.activeElement!==i)i.value=S.fileName||''}
+const fname=ext=>{const own=String(S.fileName||'').replace(/\.(pdf|xlsx|json)$/i,'').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);if(own)return own+'.'+ext;const pj=String(projName()).replace(/[\\/:*?"<>|#%&{}$!'@+`=~^]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);return '사진대지'+(pj?'_'+pj:'')+'.'+ext};
 async function saveFile(name,data){
   if(dl===undefined&&window.claude)await Promise.race([dlP,new Promise(r=>setTimeout(r,4000))]);
   if(dl){try{const r=await dl.save({filename:name,data});toast(r.status==='saved'?`${name} 저장했어요`:'보냈어요')}
